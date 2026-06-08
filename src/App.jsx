@@ -9650,10 +9650,27 @@ function SearchView({
 }
 
 function MetricCard({ accent = false, label, value, delta, deltaIcon, deltaTone }) {
+  // Multi-currency totals are returned by summarizeCurrencyTotals as a
+  // string with ' \u00b7 ' separators (e.g. "₹128,201.25 \u00b7 NGN 5,200.00 \u00b7 $16,100.00").
+  // In a single inline .value cell, that long string wraps and orphans the
+  // separator glyphs on their own lines (see issue: "Employee paid KPI card
+  // renders multi-currency total garbled").  When we detect the separator
+  // pattern, render a compact stacked list with a smaller font instead, so
+  // every amount stays on one line and the separators are still readable.
+  const isMultiCurrency = typeof value === "string" && value.includes(" \u00b7 ") && value.split(" \u00b7 ").length > 1;
+  const currencyParts = isMultiCurrency ? value.split(" \u00b7 ") : null;
   return (
     <div className={`metric ${accent ? "accent" : ""}`}>
       <div className="label">{label}</div>
-      <div className="value">{value}</div>
+      {isMultiCurrency ? (
+        <div className="value value-multi">
+          {currencyParts.map((part, idx) => (
+            <span key={idx} className="value-multi-row">{part}</span>
+          ))}
+        </div>
+      ) : (
+        <div className="value">{value}</div>
+      )}
       {delta ? (
         <div className={`delta ${deltaTone ?? ""}`}>
           {deltaIcon}
