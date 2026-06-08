@@ -13,6 +13,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { AskSetuManualWidget } from "@/components/AskSetuManualWidget";
 
 type CustomerSession = {
   customer_id: string;
@@ -355,86 +356,90 @@ export function SetuCustomerPortal() {
 
   if (!customer) {
     return (
-      <main className="customer-auth-shell">
-        <section className="customer-auth-panel">
-          <SetuCustomerWordmark />
-          <div className="customer-auth-copy">
-            <span>setu customer</span>
-            <h1>Your Setu profile, referral history, and documents in one secure place.</h1>
-            <p>
-              Identify yourself with your customer ID or on-file email, then enter the one-time code
-              sent to the email already stored with Setu.
-            </p>
-          </div>
-          <div className="customer-auth-card">
-            {authStep === "identify" ? (
-              <form onSubmit={identify}>
-                <div className="customer-segmented" role="tablist" aria-label="Identify method">
-                  <button
-                    className={method === "customer_id" ? "active" : ""}
-                    type="button"
-                    onClick={() => setMethod("customer_id")}
-                  >
-                    Customer ID
+      <>
+        <main className="customer-auth-shell">
+          <section className="customer-auth-panel">
+            <SetuCustomerWordmark />
+            <div className="customer-auth-copy">
+              <span>setu customer</span>
+              <h1>Your Setu profile, referral history, and documents in one secure place.</h1>
+              <p>
+                Identify yourself with your customer ID or on-file email, then enter the one-time code
+                sent to the email already stored with Setu.
+              </p>
+            </div>
+            <div className="customer-auth-card">
+              {authStep === "identify" ? (
+                <form onSubmit={identify}>
+                  <div className="customer-segmented" role="tablist" aria-label="Identify method">
+                    <button
+                      className={method === "customer_id" ? "active" : ""}
+                      type="button"
+                      onClick={() => setMethod("customer_id")}
+                    >
+                      Customer ID
+                    </button>
+                    <button
+                      className={method === "email" ? "active" : ""}
+                      type="button"
+                      onClick={() => setMethod("email")}
+                    >
+                      Email
+                    </button>
+                  </div>
+                  <label className="customer-field">
+                    <span>{method === "customer_id" ? "Customer ID" : "Email on file"}</span>
+                    <input
+                      value={identifier}
+                      onChange={(event) => setIdentifier(event.target.value)}
+                      placeholder={method === "customer_id" ? "100004 or customer id" : "name@example.com"}
+                      required
+                    />
+                  </label>
+                  <button className="customer-primary-btn" type="submit">
+                    Send me a code
+                    <ArrowRight size={16} />
                   </button>
-                  <button
-                    className={method === "email" ? "active" : ""}
-                    type="button"
-                    onClick={() => setMethod("email")}
-                  >
-                    Email
+                </form>
+              ) : (
+                <form onSubmit={verify}>
+                  <div className="customer-auth-note">Code sent to your email on file.</div>
+                  <label className="customer-field">
+                    <span>6-digit code</span>
+                    <input
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={otp}
+                      onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                      placeholder="000000"
+                      required
+                    />
+                  </label>
+                  <button className="customer-primary-btn" type="submit">
+                    Verify and open portal
+                    <ArrowRight size={16} />
                   </button>
-                </div>
-                <label className="customer-field">
-                  <span>{method === "customer_id" ? "Customer ID" : "Email on file"}</span>
-                  <input
-                    value={identifier}
-                    onChange={(event) => setIdentifier(event.target.value)}
-                    placeholder={method === "customer_id" ? "100004 or customer id" : "name@example.com"}
-                    required
-                  />
-                </label>
-                <button className="customer-primary-btn" type="submit">
-                  Send me a code
-                  <ArrowRight size={16} />
-                </button>
-              </form>
-            ) : (
-              <form onSubmit={verify}>
-                <div className="customer-auth-note">Code sent to your email on file.</div>
-                <label className="customer-field">
-                  <span>6-digit code</span>
-                  <input
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={otp}
-                    onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                    placeholder="000000"
-                    required
-                  />
-                </label>
-                <button className="customer-primary-btn" type="submit">
-                  Verify and open portal
-                  <ArrowRight size={16} />
-                </button>
-                <button className="customer-text-btn" type="button" onClick={() => setAuthStep("identify")}>
-                  Use a different customer ID or email
-                </button>
-              </form>
-            )}
-            {authMessage ? <div className="customer-success">{authMessage}</div> : null}
-            {authError ? <div className="customer-error">{authError}</div> : null}
-          </div>
-        </section>
-      </main>
+                  <button className="customer-text-btn" type="button" onClick={() => setAuthStep("identify")}>
+                    Use a different customer ID or email
+                  </button>
+                </form>
+              )}
+              {authMessage ? <div className="customer-success">{authMessage}</div> : null}
+              {authError ? <div className="customer-error">{authError}</div> : null}
+            </div>
+          </section>
+        </main>
+        <AskSetuManualWidget portal="customer" meta={["OTP guide"]} />
+      </>
     );
   }
 
   const ActiveIcon = tabs.find((tab) => tab.id === activeTab)?.icon ?? UserRound;
 
   return (
-    <main className="customer-portal-shell">
-      <aside className="customer-sidebar">
+    <>
+      <main className="customer-portal-shell">
+        <aside className="customer-sidebar">
         <a className="customer-logo-link" href="/customer">
           <SetuCustomerWordmark />
         </a>
@@ -673,8 +678,10 @@ export function SetuCustomerPortal() {
             </div>
           ) : null}
         </section>
-      </section>
-    </main>
+        </section>
+      </main>
+      <AskSetuManualWidget portal="customer" meta={[`${profile.completeness}% complete`]} />
+    </>
   );
 }
 

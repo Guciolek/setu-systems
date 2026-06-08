@@ -26,6 +26,7 @@ import {
   ASK_SETU_SUGGESTIONS,
   buildAskSetuAnswer,
 } from "./lib/askSetu";
+import { AskSetuManualWidget } from "./components/AskSetuManualWidget";
 import {
   buildReferralTrend,
   buildTransactionTrend,
@@ -441,7 +442,7 @@ function getPortalScopeCopy(portalId) {
 function createAskSetuWelcomeMessage() {
   return createAskSetuMessage(
     "assistant",
-    "Ask Setu can answer quick questions from the live portal state. Try payments to confirm, due invoices, customer summaries, Gmail sync, or outbound email status.",
+    "Ask Setu can answer live finance questions and explain portal workflows. Try Customer 360, Zelle sync settings, due invoices, pending payments, customer summaries, Gmail sync, or outbound email status.",
   );
 }
 
@@ -3939,6 +3940,7 @@ function updateOnboardingForm(field, value) {
           serverAvailable={auth.serverAvailable}
           usingDefaultCredentials={auth.usingDefaultCredentials}
         />
+        <AskSetuManualWidget portal="finance" meta={["Login guide"]} />
         <ToastStack toasts={toasts} />
       </>
     );
@@ -5183,6 +5185,7 @@ function PublicReferralView({ gatewayCode = "", loading, program }) {
           )}
         </section>
       </div>
+      <AskSetuManualWidget portal="referral" meta={["No login"]} />
     </div>
   );
 }

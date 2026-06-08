@@ -1,6 +1,10 @@
 import { formatCurrency, formatLongDate } from "./finance.js";
+import { buildAskSetuManualAnswer } from "./askSetuManuals";
 
 export const ASK_SETU_SUGGESTIONS = [
+  "What does Finance do?",
+  "How do I use Customer 360?",
+  "Explain Zelle sync settings",
   "How many payments need review right now?",
   "Who has due invoices today?",
   "Show contracts signed with Lohith Deshpande",
@@ -444,7 +448,7 @@ function answerPaymentQuestion(payment) {
 export function buildAskSetuAnswer(question, state) {
   const trimmed = String(question || "").trim();
   if (!trimmed) {
-    return "Ask me about payments to confirm, due invoices, customer status, contracts, employees, payables, Gmail sync, outbound email, referrals, or recent activity.";
+    return buildAskSetuManualAnswer("finance", "help");
   }
 
   const normalized = normalizeText(trimmed);
@@ -516,8 +520,11 @@ export function buildAskSetuAnswer(question, state) {
   }
 
   if (normalized.includes("what can you do") || normalized === "help" || normalized.includes("anything")) {
-    return "I can answer quick questions from the current portal state: customer summaries, due invoices, pending payments, exception counts, contracts and signed-with details, employee records, payables, Gmail sync health, outbound email status, referral rules, and invoice or transaction lookups by number.";
+    return `${buildAskSetuManualAnswer(
+      "finance",
+      "help",
+    )} I can also answer live finance-state questions: customer summaries, due invoices, pending payments, exception counts, contracts and signed-with details, employee records, payables, Gmail sync health, outbound email status, referral rules, and invoice or transaction lookups by number.`;
   }
 
-  return "I couldn’t answer that directly from the current portal state yet. Try asking about a customer, employee, contract, invoice number, transaction number, due invoices, pending payments, Gmail sync, outbound email, payables, or referrals.";
+  return buildAskSetuManualAnswer("finance", trimmed);
 }

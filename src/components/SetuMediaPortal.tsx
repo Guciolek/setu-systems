@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { AskSetuManualWidget } from "@/components/AskSetuManualWidget";
 import type {
   MediaAssignment,
   MediaAssignmentDetail,
@@ -217,57 +218,60 @@ export function SetuMediaPortal() {
 
   if (!state) {
     return (
-      <div className="discover-shell media-shell">
-        <div className="auth-shell">
-          <div className="auth-grid">
-            <section className="auth-hero">
-              <div className="wordmark discover-login-logo" aria-label="setu media">
-                <span className="letters">setu</span>
-                <span className="deck" />
-                <span className="brand-sub">setu media</span>
-              </div>
-              <div className="auth-kicker">setu media</div>
-              <h1>Media Portal</h1>
-              <p className="auth-copy">
-                Writer workspace for EB-1A-aligned article assignments, drafts, submissions, and delivery history.
-              </p>
-              <div className="auth-points">
-                <div className="auth-point">
-                  <FileText size={18} />
-                  See only your assigned clients, article briefs, criteria, and timelines.
+      <>
+        <div className="discover-shell media-shell">
+          <div className="auth-shell">
+            <div className="auth-grid">
+              <section className="auth-hero">
+                <div className="wordmark discover-login-logo" aria-label="setu media">
+                  <span className="letters">setu</span>
+                  <span className="deck" />
+                  <span className="brand-sub">setu media</span>
                 </div>
-                <div className="auth-point">
-                  <PencilLine size={18} />
-                  Save notes, drafts, and submission links without exposing finance data.
+                <div className="auth-kicker">setu media</div>
+                <h1>Media Portal</h1>
+                <p className="auth-copy">
+                  Writer workspace for EB-1A-aligned article assignments, drafts, submissions, and delivery history.
+                </p>
+                <div className="auth-points">
+                  <div className="auth-point">
+                    <FileText size={18} />
+                    See only your assigned clients, article briefs, criteria, and timelines.
+                  </div>
+                  <div className="auth-point">
+                    <PencilLine size={18} />
+                    Save notes, drafts, and submission links without exposing finance data.
+                  </div>
+                  <div className="auth-point">
+                    <ShieldCheck size={18} />
+                    Publication links are controlled by Discover admins.
+                  </div>
                 </div>
-                <div className="auth-point">
-                  <ShieldCheck size={18} />
-                  Publication links are controlled by Discover admins.
+              </section>
+              <form className="auth-card" onSubmit={login}>
+                <div className="card-label">Writer login</div>
+                <h2>Sign in</h2>
+                <p className="auth-note">Use the local review account for setu media.</p>
+                <div className="field">
+                  <label htmlFor="media-email">Email</label>
+                  <input id="media-email" name="email" type="email" defaultValue="writer1@media.local" />
                 </div>
-              </div>
-            </section>
-            <form className="auth-card" onSubmit={login}>
-              <div className="card-label">Writer login</div>
-              <h2>Sign in</h2>
-              <p className="auth-note">Use the local review account for setu media.</p>
-              <div className="field">
-                <label htmlFor="media-email">Email</label>
-                <input id="media-email" name="email" type="email" defaultValue="writer1@media.local" />
-              </div>
-              <div className="field">
-                <label htmlFor="media-password">Password</label>
-                <input id="media-password" name="password" type="password" defaultValue="media123" />
-              </div>
-              {loginError ? <div className="pill danger">{loginError}</div> : null}
-              <button className="btn btn-primary" style={{ width: "100%", justifyContent: "center", marginTop: 14 }} type="submit">
-                <ShieldCheck size={15} />
-                Sign in
-              </button>
-            </form>
+                <div className="field">
+                  <label htmlFor="media-password">Password</label>
+                  <input id="media-password" name="password" type="password" defaultValue="media123" />
+                </div>
+                {loginError ? <div className="pill danger">{loginError}</div> : null}
+                <button className="btn btn-primary" style={{ width: "100%", justifyContent: "center", marginTop: 14 }} type="submit">
+                  <ShieldCheck size={15} />
+                  Sign in
+                </button>
+              </form>
+            </div>
           </div>
+          {toast ? <div className="toast">{toast}</div> : null}
         </div>
-        {toast ? <div className="toast">{toast}</div> : null}
-      </div>
+        <AskSetuManualWidget portal="media" meta={["Writer guide"]} />
+      </>
     );
   }
 
@@ -459,6 +463,10 @@ export function SetuMediaPortal() {
             ) : null}
           </div>
         </main>
+        <AskSetuManualWidget
+          portal="media"
+          meta={[`${state.assignments.length} assignments`, `${activeCount} active`]}
+        />
         {toast ? <div className="toast">{toast}</div> : null}
       </div>
     </div>
