@@ -35,8 +35,12 @@ DB restored to baseline after execution (`qa/snapshots/baseline.sql`).
 | [#2](https://github.com/dlk710/setu-systems/issues/2) | S2 | finance | `discountPct` not bounded to 0–100; negative discount overcharges the customer |
 | [#3](https://github.com/dlk710/setu-systems/issues/3) | S3 | finance + security | Raw Postgres/library error messages leaked to API clients |
 | [#4](https://github.com/dlk710/setu-systems/issues/4) | S3 | finance | Customer primary email accepted without format validation |
+| [#6](https://github.com/dlk710/setu-systems/issues/6) | S3 | finance | "Employee paid" dashboard KPI renders multi-currency total garbled (UI) |
 
 No S1. No defects in Referral, Discover, Media, or the cross-portal/security/data-boundary suite.
+
+### Browser UI pass (added) — see `qa/ui-tests.md`
+Drove all portals through the real Chrome UI with the supplied credentials. Found 1 new defect (#6). Verified correct in-browser: stored-XSS escaping (React-safe), referral consent-before-reveal + live reward + "I don't know" mutual-exclusivity, Discover/Media no finance-amount leakage, Media writer sees only own assignments with an explicit privacy boundary. No console errors on any portal. Confirmed #1/#2 are server-side gaps (the invoice form has partial client-side guards) — noted as comments on those issues.
 
 ### Risk posture
 - **Strong:** auth-surface isolation (3×3 matrix all 401), Finance-amount data boundary (no leakage into Discover/Media JSON), SQL-injection safety (parameterized everywhere tested), referral dedup + consent + human-review gate + rate limiting, hashed audit metadata, media writer horizontal-access protection, media lifecycle state-machine (illegal transitions → 409), payment/exception/employee validation.
