@@ -19,7 +19,7 @@ This test plan is written for QA, finance testers, and business reviewers. It de
 | Open `/settings` | Settings loads with `Zelle Sync`, `Invoice Receipt`, `OTP`, and `Referrals` top tabs. |
 | Open `/audit` | Audit loads with searchable register and top tabs. |
 | Open `/refer` | Public referral form loads without login. |
-| Open `/customer` | Customer OTP identify screen loads without staff login. |
+| Open `/customer` | Clean customer landing loads without staff login, with Setu logo, access cues, and OTP identify card. |
 | Open `/discover/clients` | Discover client profiles load with customer portal profile action available. |
 | Open `/feedback` | Public feedback form loads without login. |
 
@@ -67,6 +67,7 @@ This test plan is written for QA, finance testers, and business reviewers. It de
 
 | Test | Expected Result |
 | --- | --- |
+| Review `/customer` landing | Logo, access summary, privacy cue, and OTP card are readable without overlap or horizontal scroll. |
 | Identify by valid customer ID | Response is `{ status: "otp_sent_if_match" }`; the email address is not shown. |
 | Identify by invalid customer ID | Response is the same generic `{ status: "otp_sent_if_match" }`. |
 | Verify valid OTP | Customer session opens and profile tabs are visible. |

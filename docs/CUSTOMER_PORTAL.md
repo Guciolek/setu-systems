@@ -8,7 +8,7 @@
 
 | Route | Purpose |
 | --- | --- |
-| `/customer` | Customer portal UX. |
+| `/customer` | Clean customer landing, OTP identify/verify flow, and authenticated profile workspace. |
 | `/api/customer/auth/identify` | Enumeration-safe identify and OTP send. |
 | `/api/customer/auth/verify` | OTP verification and customer session creation. |
 | `/api/customer/auth/session` | Current customer session and CSRF token. |
@@ -48,6 +48,16 @@ The Customer portal never stores or displays invoice amounts, balances, payment 
 7. Mutations require the customer session cookie and `x-customer-csrf`.
 
 If SMTP is not configured locally, the dev server logs the OTP for local testing. Production must configure the OTP SMTP channel in Finance `Settings`.
+
+## Landing UX
+
+The unauthenticated `/customer` page is designed as a simple passwordless entry surface:
+
+- Setu logo and `setu customer` portal label remain the first visual signal.
+- Short access goal explains customer ID/email lookup and email OTP without exposing account details.
+- Three compact cues show the flow: identify, verify, manage.
+- The login card stays focused on the selected identifier method and primary action.
+- The page must render without horizontal overflow on desktop, tablet, and mobile.
 
 ## Staff Views
 

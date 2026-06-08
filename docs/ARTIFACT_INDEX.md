@@ -8,7 +8,7 @@
 - `docs/OPERATIONS_RUNBOOK.md`: smoke tests, recurring checks, and incident response.
 - `docs/PORTAL_FUNCTIONAL_MAP.md`: active and planned portal functions.
 - `docs/DATA_AND_SECURITY.md`: data boundaries, security posture, and production hardening.
-- `docs/CUSTOMER_PORTAL.md`: Customer portal workflow, APIs, data model, staff read views, and QA checklist.
+- `docs/CUSTOMER_PORTAL.md`: Customer portal landing UX, workflow, APIs, data model, staff read views, and QA checklist.
 - `docs/MEDIA_PORTAL.md`: Media portal workflow, APIs, data model, and QA checklist.
 - `docs/SUPPORT_PORTAL.md`: Support portal workflow, APIs, data model, guardrails, and AWS production path.
 - `docs/ASK_SETU_MANUALS.md`: shared AskSetu education/manual coverage for Finance, Discover, Customer, Media, Referral, and Support.

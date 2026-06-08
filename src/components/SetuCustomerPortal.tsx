@@ -2,11 +2,13 @@
 
 import {
   ArrowRight,
+  CheckCircle2,
   Download,
   FileText,
   GraduationCap,
   LinkIcon,
   LogOut,
+  MailCheck,
   ShieldCheck,
   Trash2,
   Upload,
@@ -360,16 +362,46 @@ export function SetuCustomerPortal() {
       <>
         <main className="customer-auth-shell">
           <section className="customer-auth-panel">
-            <SetuCustomerWordmark />
-            <div className="customer-auth-copy">
-              <span>setu customer</span>
-              <h1>Your Setu profile, referral history, and documents in one secure place.</h1>
-              <p>
-                Identify yourself with your customer ID or on-file email, then enter the one-time code
-                sent to the email already stored with Setu.
-              </p>
+            <div className="customer-auth-hero">
+              <SetuCustomerWordmark />
+              <div className="customer-auth-copy">
+                <span>setu customer</span>
+                <h1>Secure access to your Setu profile.</h1>
+                <p>
+                  Use your customer ID or on-file email. Setu sends a one-time code to the email
+                  already saved in your customer record.
+                </p>
+              </div>
+              <div className="customer-auth-summary-grid" aria-label="Customer portal access flow">
+                <div className="customer-auth-summary-item">
+                  <UserRound size={15} />
+                  <strong>Identify</strong>
+                  <span>Customer ID or email</span>
+                </div>
+                <div className="customer-auth-summary-item">
+                  <MailCheck size={15} />
+                  <strong>Verify</strong>
+                  <span>Code sent to email</span>
+                </div>
+                <div className="customer-auth-summary-item">
+                  <FileText size={15} />
+                  <strong>Manage</strong>
+                  <span>Profile and files</span>
+                </div>
+              </div>
+              <div className="customer-auth-trust">
+                <ShieldCheck size={16} />
+                <span>Your portal only shows your own profile, documents, and referral history.</span>
+              </div>
             </div>
             <div className="customer-auth-card">
+              <div className="customer-login-head">
+                <div>
+                  <span className="customer-login-badge">Passwordless access</span>
+                  <h2>{authStep === "identify" ? "Open your portal" : "Enter verification code"}</h2>
+                </div>
+                <CheckCircle2 size={18} />
+              </div>
               {authStep === "identify" ? (
                 <form onSubmit={identify}>
                   <div className="customer-segmented" role="tablist" aria-label="Identify method">
@@ -401,6 +433,9 @@ export function SetuCustomerPortal() {
                     Send me a code
                     <ArrowRight size={16} />
                   </button>
+                  <p className="customer-auth-helper">
+                    Codes are sent only to the email already connected to your Setu customer record.
+                  </p>
                 </form>
               ) : (
                 <form onSubmit={verify}>

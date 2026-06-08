@@ -454,7 +454,7 @@ function OverviewView({ state, openTickets, onOpenTickets }: { state?: SupportSt
             <h2>Live queue</h2>
             <button className="btn btn-ghost" type="button" onClick={onOpenTickets}>Open tickets</button>
           </div>
-          <SupportTicketRows tickets={tickets.slice(0, 5)} onOpen={() => undefined} compact />
+          <SupportTicketRows tickets={tickets.slice(0, 5)} onOpen={onOpenTickets} compact />
         </section>
         <section className="card support-card">
           <div className="section-head">
@@ -554,7 +554,7 @@ function SupportTicketRows({
   if (!tickets.length) return <div className="empty">No tickets in this view.</div>;
 
   return (
-    <div className="sheet">
+    <div className={compact ? "support-compact-sheet" : "sheet"}>
       {!compact ? (
         <div className="trow head support-ticket-grid">
           <span>Priority</span>
@@ -565,19 +565,34 @@ function SupportTicketRows({
           <span>SLA</span>
         </div>
       ) : null}
-      {tickets.map((ticket) => (
-        <button className="trow support-ticket-grid support-ticket-row" key={ticket.id} type="button" onClick={() => onOpen(ticket)}>
-          <span className={`pill ${priorityTone(ticket.priority)}`}>{ticket.priority}</span>
-          <span>
-            <span className="mono">{ticket.ticket_number}</span>
-            <span className="sub">{ticket.title}</span>
-          </span>
-          <span className="pill gray">{ticket.source_portal}</span>
-          <span className={`pill ${typeTone(ticket.ai_type)}`}>{labelize(ticket.ai_type)}</span>
-          <span className={`pill ${statusTone(ticket.status)}`}>{labelize(ticket.status)}</span>
-          <span className="mono sub">{ticket.sla_first_response_due ? formatDateTime(ticket.sla_first_response_due) : "No SLA"}</span>
-        </button>
-      ))}
+      {tickets.map((ticket) => {
+        if (compact) {
+          return (
+            <button className="support-compact-ticket-row" key={ticket.id} type="button" onClick={() => onOpen(ticket)}>
+              <span className={`pill ${priorityTone(ticket.priority)}`}>{ticket.priority}</span>
+              <span>
+                <span className="mono">{ticket.ticket_number}</span>
+                <span className="sub">{ticket.title}</span>
+              </span>
+              <span className="pill gray">{ticket.source_portal}</span>
+            </button>
+          );
+        }
+
+        return (
+          <button className="trow support-ticket-grid support-ticket-row" key={ticket.id} type="button" onClick={() => onOpen(ticket)}>
+            <span className={`pill ${priorityTone(ticket.priority)}`}>{ticket.priority}</span>
+            <span>
+              <span className="mono">{ticket.ticket_number}</span>
+              <span className="sub">{ticket.title}</span>
+            </span>
+            <span className="pill gray">{ticket.source_portal}</span>
+            <span className={`pill ${typeTone(ticket.ai_type)}`}>{labelize(ticket.ai_type)}</span>
+            <span className={`pill ${statusTone(ticket.status)}`}>{labelize(ticket.status)}</span>
+            <span className="mono sub">{ticket.sla_first_response_due ? formatDateTime(ticket.sla_first_response_due) : "No SLA"}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
