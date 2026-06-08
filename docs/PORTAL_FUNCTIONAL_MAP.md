@@ -84,6 +84,23 @@ Core functions:
 - Completed assignment history.
 - Server-side writer ownership enforcement.
 
+## setu support
+
+Route: `/support`
+
+Core functions:
+
+- Admin IT support console for every Setu portal.
+- Shared Report issue intake button for Finance, Discover, Customer, Media, Referral, and Support.
+- Ticket queue with status, type, priority, portal, SLA, and search filters.
+- Ticket detail with user report, AI reasoning trail, messages, linked PRs, and remediation proposals.
+- Human-gated code path: AI may draft a PR, but never merges it.
+- Human-gated data path: diagnostics are read-only until an admin approves a remediation.
+- Knowledge base, known-errors, and problem-record views.
+- Cloud cost dashboard designed for Cost Explorer/CUR integration.
+- System health dashboard designed for CloudWatch, X-Ray, queue, deploy, and latency telemetry.
+- Audit trail for AI, system, and admin events.
+
 ## Planned Portals
 
 Reserved system identities will be added here when future Setu portals are designed.

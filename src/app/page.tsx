@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   Compass,
+  LifeBuoy,
   Megaphone,
   Share2,
   TrendingUp,
@@ -64,6 +65,17 @@ const portals = [
     Icon: Share2,
     summary: "Public referral intake, referrer lookup, reward qualification, and approval flow.",
   },
+  {
+    id: "support",
+    eyebrow: "setu",
+    name: "Support",
+    href: "/support",
+    status: "Live",
+    accent: "#5D6678",
+    tint: "#E7E9EE",
+    Icon: LifeBuoy,
+    summary: "IT tickets, controlled AIOps triage, KB answers, PR gates, cloud cost, and system health.",
+  },
 ];
 
 export default function SystemsLandingPage() {
@@ -87,8 +99,8 @@ export default function SystemsLandingPage() {
           <p className="systems-kicker">Unified production workspace</p>
           <h1>One Setu system. Purpose-built portals.</h1>
           <p>
-            A single deployable product family for finance, referral, discover, and media operations,
-            designed to grow into customer portals without fragmenting the stack.
+            A single deployable product family for finance, referral, discover, customer, media,
+            and support operations without fragmenting the stack.
           </p>
         </div>
       </section>
@@ -97,7 +109,7 @@ export default function SystemsLandingPage() {
         <div className="systems-section-head">
           <div className="systems-section-title">
             <span>04</span>
-            <h2>The five portals</h2>
+            <h2>The six portals</h2>
           </div>
           <p>
             One family: shared wordmark, shared operating model, and clear portal distinction by

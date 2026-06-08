@@ -1,4 +1,4 @@
-export type AskSetuPortal = "finance" | "discover" | "customer" | "media" | "referral";
+export type AskSetuPortal = "finance" | "discover" | "customer" | "media" | "referral" | "support";
 
 type ManualTopic = {
   id: string;
@@ -34,7 +34,7 @@ const commonTopics: ManualTopic[] = [
     title: "Setu Systems",
     keywords: ["setu systems", "what is setu", "product suite", "suite", "portals", "all portals", "which portal"],
     answer:
-      "Setu Systems is one unified product suite with specialized portals. Finance manages contracts, billing, payments, settings, audit, and customer records. Discover manages profile-building opportunities, client matching, sources, refresh, and review. Customer lets clients maintain profile evidence and documents. Media lets writers work assigned article briefs. Referral captures public referrals and routes them to finance review.",
+      "Setu Systems is one unified product suite with specialized portals. Finance manages contracts, billing, payments, settings, audit, and customer records. Discover manages profile-building opportunities, client matching, sources, refresh, and review. Customer lets clients maintain profile evidence and documents. Media lets writers work assigned article briefs. Referral captures public referrals and routes them to finance review. Support manages IT tickets, controlled AIOps triage, KB answers, human-gated PR/remediation flow, and cloud health/cost visibility.",
   },
   {
     id: "profile-build-education",
@@ -337,6 +337,69 @@ export const ASK_SETU_MANUALS: Record<AskSetuPortal, PortalManual> = {
         keywords: ["duplicate", "already referred", "self referral", "same client"],
         answer:
           "If the same client is already in the referral pipeline, the portal will return the existing reference path instead of creating a new reward trail. Finance keeps one clean review history per referred client.",
+      },
+    ],
+  },
+  support: {
+    title: "setu support",
+    subtitle: "Admin IT support, ticket queue, controlled AIOps triage, KB answers, PR gates, remediation gates, cloud cost, and system health.",
+    placeholder: "Ask about tickets, PR gates, remediation, KB, cost, health, or the report issue button",
+    suggestions: [
+      "What does Support do?",
+      "How does Report issue work?",
+      "Can AI merge a PR?",
+      "How are data issues remediated?",
+      "What do cost and health tabs show?",
+    ],
+    topics: [
+      {
+        id: "support-overview",
+        title: "Support Overview",
+        keywords: ["support", "what does support do", "aiops", "it support", "ticket", "tickets"],
+        answer:
+          "setu support is the admin portal for IT tickets and controlled AIOps. It shows the queue, ticket detail, AI reasoning trail, PR links, remediation proposals, KB articles, known errors, problem records, cloud cost, system health, and audit events.",
+      },
+      {
+        id: "support-report-issue",
+        title: "Report Issue",
+        keywords: ["report issue", "create ticket", "ticket number", "intake", "front door"],
+        answer:
+          "Every portal has a Report issue button. It opens a lightweight intake form, captures portal and route context, stores a redacted ticket, and immediately returns a ticket number. Email confirmation is optional and does not block ticket creation.",
+      },
+      {
+        id: "support-ai-guardrails",
+        title: "AI Guardrails",
+        keywords: ["ai", "autonomous", "merge", "production", "guardrail", "human gate", "controlled"],
+        answer:
+          "Support AI is controlled by a deterministic workflow. It can classify, retrieve KB guidance, enrich with read-only evidence, draft reasoning, and propose a PR or remediation. It cannot merge code, mutate production data, grant access, or change settings without a human admin gate.",
+      },
+      {
+        id: "support-pr-path",
+        title: "PR Review Path",
+        keywords: ["pr", "pull request", "defect", "code fix", "github", "review"],
+        answer:
+          "For likely defects, the intended path is evidence gathering, root-cause hypothesis, minimal patch and test draft, then a GitHub PR for human review. The PR is linked to the ticket and remains unmerged until a human reviewer approves and merges it.",
+      },
+      {
+        id: "support-remediation-path",
+        title: "Data Remediation",
+        keywords: ["data issue", "remediation", "reconciliation", "approve", "decline", "payment duplicate"],
+        answer:
+          "For data or reconciliation issues, Support runs read-only diagnostics and proposes a remediation with before/after evidence. Production data is not changed until an admin approves. Declining routes the ticket to human handling.",
+      },
+      {
+        id: "support-cost-health",
+        title: "Cost And Health",
+        keywords: ["cost", "cloud cost", "finops", "health", "latency", "error rate", "availability", "cloudwatch", "cost explorer"],
+        answer:
+          "The Support dashboard shows cloud-cost and system-health placeholders now, designed for AWS Cost Explorer, CUR/Athena, CloudWatch, X-Ray, RDS Performance Insights, queue metrics, deploy correlation, and SLA/support KPIs in production.",
+      },
+      {
+        id: "support-knowledge",
+        title: "Knowledge Base",
+        keywords: ["kb", "knowledge", "known error", "problem", "rag", "article", "manual"],
+        answer:
+          "Knowledge holds help articles, known errors, and recurring problem records. User-education tickets should be answered from grounded KB articles; weak retrieval or low confidence escalates instead of guessing.",
       },
     ],
   },

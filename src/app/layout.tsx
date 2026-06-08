@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "setu systems",
-  description: "Unified Setu Systems portal family for finance, referral, customer, discover, and media operations.",
+  description: "Unified Setu Systems portal family for finance, referral, customer, discover, media, and support operations.",
 };
 
 export default function RootLayout({

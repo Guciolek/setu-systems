@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { AskSetuManualWidget } from "@/components/AskSetuManualWidget";
+import { ReportIssueButton } from "@/components/ReportIssueButton";
 import { scoreMatch } from "@/lib/matching";
 import { statusTone } from "@/lib/status";
 import type {
@@ -781,6 +782,7 @@ export function SetuDiscoverPortal() {
       <>
         <LoginShell onLogin={login} error={loginError} />
         <AskSetuManualWidget portal="discover" meta={["Team guide"]} />
+        <ReportIssueButton portal="discover" />
       </>
     );
   }
@@ -1084,6 +1086,7 @@ export function SetuDiscoverPortal() {
           portal="discover"
           meta={[`${state.events.length} opportunities`, `${state.clients.length} clients`]}
         />
+        <ReportIssueButton portal="discover" />
         {toast ? <div className="toast">{toast}</div> : null}
       </div>
     </div>

@@ -10,7 +10,8 @@
 - `docs/DATA_AND_SECURITY.md`: data boundaries, security posture, and production hardening.
 - `docs/CUSTOMER_PORTAL.md`: Customer portal workflow, APIs, data model, staff read views, and QA checklist.
 - `docs/MEDIA_PORTAL.md`: Media portal workflow, APIs, data model, and QA checklist.
-- `docs/ASK_SETU_MANUALS.md`: shared AskSetu education/manual coverage for Finance, Discover, Customer, Media, and Referral.
+- `docs/SUPPORT_PORTAL.md`: Support portal workflow, APIs, data model, guardrails, and AWS production path.
+- `docs/ASK_SETU_MANUALS.md`: shared AskSetu education/manual coverage for Finance, Discover, Customer, Media, Referral, and Support.
 - `src/components/SetuCustomerPortal.tsx` and `src/lib/customerPortalRepository.ts`: Customer portal UX, OTP/session/profile/document/referral repository, and customer API surface.
 
 ## Finance Inherited Artifacts

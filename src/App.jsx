@@ -27,6 +27,7 @@ import {
   buildAskSetuAnswer,
 } from "./lib/askSetu";
 import { AskSetuManualWidget } from "./components/AskSetuManualWidget";
+import { ReportIssueButton } from "./components/ReportIssueButton";
 import {
   buildReferralTrend,
   buildTransactionTrend,
@@ -3941,6 +3942,7 @@ function updateOnboardingForm(field, value) {
           usingDefaultCredentials={auth.usingDefaultCredentials}
         />
         <AskSetuManualWidget portal="finance" meta={["Login guide"]} />
+        <ReportIssueButton portal="finance" />
         <ToastStack toasts={toasts} />
       </>
     );
@@ -4412,6 +4414,7 @@ function updateOnboardingForm(field, value) {
         pendingCount={state.pendingPayments.length}
         suggestions={ASK_SETU_SUGGESTIONS}
       />
+      <ReportIssueButton portal="finance" />
 
       <ToastStack toasts={toasts} />
     </div>
@@ -5186,6 +5189,7 @@ function PublicReferralView({ gatewayCode = "", loading, program }) {
         </section>
       </div>
       <AskSetuManualWidget portal="referral" meta={["No login"]} />
+      <ReportIssueButton portal="referral" />
     </div>
   );
 }

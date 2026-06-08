@@ -12,6 +12,7 @@ Setu Systems is the unified production codebase for the Setu portal family. It c
 | setu customer | `/customer` | Customer OTP login, self-managed profile tabs, resume/CV documents, and referral history. |
 | setu discover | `/discover` | Opportunity inventory, source refresh, client matching, review queue, outreach logging, and media administration. |
 | setu media | `/media` | Media writer workspace for article assignments, work logs, submissions, and delivery history. |
+| setu support | `/support` | IT tickets, controlled AIOps triage, KB answers, human-gated PR/remediation flow, cloud cost, and system health. |
 
 Legacy referral routes such as `/refer`, `/refer/:code`, `/r/:code`, and `/referral-gateway/:code` remain supported and canonicalize into the referral portal experience.
 
@@ -23,6 +24,7 @@ Legacy referral routes such as `/refer`, `/refer/:code`, `/r/:code`, and `/refer
 - Discover API routes mounted under `/api/discover/*` and internally handled by Next route handlers.
 - Media writer API routes mounted under `/api/media/*` and handled by Next before Finance API routing.
 - Customer portal API routes mounted under `/api/customer/*` and handled by Next before Finance API routing.
+- Support admin and intake API routes mounted under `/api/support/*` and handled by Next before Finance API routing.
 - PostgreSQL as the shared system of record. Finance and Discover schemas live side-by-side in one database for local and cost-efficient AWS deployment.
 - Local generated files use `server/storage`; production document storage is designed for private S3.
 

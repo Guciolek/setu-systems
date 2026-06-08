@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { AskSetuManualWidget } from "@/components/AskSetuManualWidget";
+import { ReportIssueButton } from "@/components/ReportIssueButton";
 import type {
   MediaAssignment,
   MediaAssignmentDetail,
@@ -271,6 +272,7 @@ export function SetuMediaPortal() {
           {toast ? <div className="toast">{toast}</div> : null}
         </div>
         <AskSetuManualWidget portal="media" meta={["Writer guide"]} />
+        <ReportIssueButton portal="media" />
       </>
     );
   }
@@ -467,6 +469,7 @@ export function SetuMediaPortal() {
           portal="media"
           meta={[`${state.assignments.length} assignments`, `${activeCount} active`]}
         />
+        <ReportIssueButton portal="media" />
         {toast ? <div className="toast">{toast}</div> : null}
       </div>
     </div>

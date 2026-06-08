@@ -11,13 +11,14 @@ AskSetu is a read-only guidance layer across the Setu Systems product suite. It 
 | setu customer | OTP login, self-managed profile tabs, education, online presence, documents, referrals, and staff read-only visibility in Customer 360/profile-build views. |
 | setu media | Writer assignments, briefs, EB-1A-style criteria context, work logs, drafts, submission flow, history, and writer access boundaries. |
 | setu referral | No-login referral intake, referrer identity, manual review, services, client details, duplicate handling, and reward qualification. |
+| setu support | IT tickets, Report issue intake, controlled AIOps guardrails, KB answers, PR review gates, data-remediation approval gates, cloud cost, system health, and audit. |
 
 ## Behavior
 
 - AskSetu is read-only. It does not submit forms, approve referrals, change settings, send emails, or edit records.
 - Finance AskSetu still answers live portal-state questions, such as pending payments, due invoices, customer summaries, contracts, employees, Gmail sync status, and outbound email status.
 - When Finance cannot answer from live state, it falls back to the shared manual corpus.
-- Discover, Customer, Media, and Referral use the shared manual widget for education and workflow explanations.
+- Discover, Customer, Media, Referral, and Support use the shared manual widget for education and workflow explanations.
 - Guidance avoids outcome guarantees. Profile Build explanations describe evidence organization and operational support, not guaranteed immigration results or attorney replacement.
 
 ## Maintenance

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { AskSetuManualWidget } from "@/components/AskSetuManualWidget";
+import { ReportIssueButton } from "@/components/ReportIssueButton";
 
 type CustomerSession = {
   customer_id: string;
@@ -430,6 +431,7 @@ export function SetuCustomerPortal() {
           </section>
         </main>
         <AskSetuManualWidget portal="customer" meta={["OTP guide"]} />
+        <ReportIssueButton portal="customer" />
       </>
     );
   }
@@ -681,6 +683,7 @@ export function SetuCustomerPortal() {
         </section>
       </main>
       <AskSetuManualWidget portal="customer" meta={[`${profile.completeness}% complete`]} />
+      <ReportIssueButton portal="customer" />
     </>
   );
 }
