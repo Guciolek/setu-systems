@@ -1414,6 +1414,32 @@ button {
   box-shadow: 0 8px 24px -18px rgba(12, 12, 18, 0.8);
 }
 
+.settings-tabs {
+  width: 100%;
+  margin: 0 0 18px;
+  padding: 0;
+  gap: 4px;
+  border: 0;
+  border-bottom: 0.5px solid var(--border-1);
+  border-radius: 0;
+  background: transparent;
+}
+
+.settings-tabs .finance-tab {
+  border: 0.5px solid var(--border-1);
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: var(--paper-3);
+  padding: 10px 16px;
+}
+
+.settings-tabs .finance-tab.active {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: none;
+  transform: translateY(1px);
+}
+
 .finance-tab span {
   min-width: 20px;
   border-radius: 999px;
@@ -2667,6 +2693,27 @@ button {
   gap: 6px;
   align-items: flex-start;
   background: color-mix(in srgb, var(--paper) 82%, var(--amber-soft));
+}
+
+.email-channel-card {
+  margin-top: 0;
+}
+
+.settings-card-actions {
+  justify-content: flex-start;
+}
+
+.settings-delete-zone {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 0.5px solid color-mix(in srgb, var(--danger-text) 24%, var(--border-1));
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--danger-text) 5%, var(--paper));
+}
+
+.settings-delete-action {
+  justify-content: end;
 }
 
 .referral-qualified-row {

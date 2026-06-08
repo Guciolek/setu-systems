@@ -1,6 +1,6 @@
 # Setu Finance Functional Test Plan
 
-Last updated: June 7, 2026
+Last updated: June 8, 2026
 
 This test plan is written for QA, finance testers, and business reviewers. It describes expected functionality by area.
 
@@ -16,7 +16,7 @@ This test plan is written for QA, finance testers, and business reviewers. It de
 | Open `/people` | People workspace loads with Onboard Employee above Employee Directory. |
 | Open `/contracts` | Contracts archive loads with contract counts and search/filter controls. |
 | Open `/referrals` | Referral Program admin workspace loads. |
-| Open `/settings` | Settings loads. |
+| Open `/settings` | Settings loads with `Zelle Sync`, `Invoice Receipt`, `OTP`, and `Referrals` top tabs. |
 | Open `/audit` | Audit loads. |
 | Open `/refer` | Public referral form loads without login. |
 | Open `/feedback` | Public feedback form loads without login. |
@@ -95,7 +95,20 @@ This test plan is written for QA, finance testers, and business reviewers. It de
 | Qualify employee referrer | Reward routes to Payables. |
 | Reject duplicate/self-referral | Record is retained as rejected/duplicate history. |
 
-## 8. Payables
+## 8. Settings
+
+| Test | Expected Result |
+| --- | --- |
+| Open Settings tabs | `Zelle Sync`, `Invoice Receipt`, `OTP`, and `Referrals` appear as top worksheet-style tabs. |
+| Review Zelle Sync tab | One-line explanation states that the tab configures the Gmail inbox for Finance Receivables Zelle sync. |
+| Review Invoice Receipt tab | One-line explanation states that the tab configures the outbound mailbox for invoices and PDF receipts. |
+| Review OTP tab | One-line explanation states that the tab configures the outbound mailbox for one-time passcodes and verification emails. |
+| Review Referrals tab | One-line explanation states that the tab configures referral program rules for new referral bonuses. |
+| Check app-password copy | SMTP tabs label the secret as `Google app password, not Gmail password` and link to Google App Passwords. |
+| Save sensitive email settings | Finance admin password is required again before saving. |
+| Delete old settings | Each email settings tab requires its confirmation phrase before clearing saved portal settings. |
+
+## 9. Payables
 
 | Test | Expected Result |
 | --- | --- |
@@ -104,7 +117,7 @@ This test plan is written for QA, finance testers, and business reviewers. It de
 | Record other paid expense | Paid expense appears in payables reporting. |
 | Record other received income/refund | Received entry appears separately from paid expenses. |
 
-## 9. AskSetu
+## 10. AskSetu
 
 | Test | Expected Result |
 | --- | --- |
@@ -116,7 +129,7 @@ This test plan is written for QA, finance testers, and business reviewers. It de
 | Ask invoice number | Invoice status, amount, and due date are returned. |
 | Ask payment reference | Payment status and amount are returned. |
 
-## 10. Verification Commands
+## 11. Verification Commands
 
 Run these before release:
 
@@ -135,4 +148,3 @@ for path in / /dashboard /clients /receivables /payables /people /contracts /ref
   /usr/bin/curl -s -o /dev/null -w "%{http_code} %{url_effective}\n" "http://127.0.0.1:4173$path"
 done
 ```
-

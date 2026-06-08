@@ -9,7 +9,8 @@
 - Check recent auth audit events in Finance Audit.
 - Check Discover review queue for open ingestion items.
 - Check submitted Media assignments for admin publication/return decisions.
-- Confirm email mode: sent through SMTP or logged locally as simulated.
+- Confirm Finance `Settings` has the expected `Zelle Sync`, `Invoice Receipt`, `OTP`, and `Referrals` tabs.
+- Confirm email mode: sent through configured SMTP channels or logged locally as simulated.
 
 ## Deployment Smoke Tests
 
@@ -84,6 +85,23 @@ Requirements:
 
 Discover stores only the engagement status and timestamp. Media inherits the same boundary and does not store Finance payment, invoice, balance, or amount fields.
 
+## Finance Email Settings
+
+Use Finance `Settings` for portal-managed email configuration:
+
+- `Zelle Sync` stores the Google OAuth JSON, Gmail authorization token, sync schedule, and receivables mailbox identity for Zelle payment ingestion.
+- `Invoice Receipt` stores the SMTP values used to send customer invoices and PDF receipts.
+- `OTP` stores the SMTP values reserved for one-time passcodes and verification emails.
+- `Referrals` stores referral program rules for new referral relationships.
+
+Operator rules:
+
+- Re-enter the finance admin password before saving or deleting email settings.
+- Use a Google-generated app password for Gmail SMTP, not the user's normal Gmail or Workspace password.
+- Type the tab-specific confirmation phrase before clearing saved settings.
+- Do not commit OAuth JSON, Gmail tokens, SMTP passwords, or generated app passwords to Git.
+- For AWS production, store these secrets in AWS Secrets Manager or SSM Parameter Store and mount them into the runtime with least-privilege access.
+
 ## Incident Response
 
 | Symptom | First checks |
@@ -96,7 +114,9 @@ Discover stores only the engagement status and timestamp. Media inherits the sam
 | Media APIs return Finance auth errors | Confirm `server/unified.js` routes `/api/media/*` to Next before the Finance Express API. |
 | Writer sees no assignment | Confirm the assignment is still assigned to that writer and was not reassigned. |
 | Ingestion fails | Confirm `PHASE2_RUN_TOKEN`, outbound network, source registry, and optional `OPENAI_API_KEY`. |
-| Email is simulated | Confirm SMTP variables are configured and reachable. |
+| Gmail/Zelle sync fails | Confirm `Settings` > `Zelle Sync` is authorized for the expected Workspace mailbox and the OAuth callback URI matches Google Cloud. |
+| Invoice/receipt email is simulated | Confirm `Settings` > `Invoice Receipt` has SMTP host, port, user, Google app password, and from address. |
+| OTP email is simulated | Confirm `Settings` > `OTP` has SMTP host, port, user, Google app password, and from address. |
 | Downloads fail | Confirm local storage path or S3 bucket permissions. |
 
 ## Backup And Restore

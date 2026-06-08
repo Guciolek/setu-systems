@@ -1,4 +1,5 @@
 import express from "express";
+import { randomBytes } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import {
   applyReferralRewardToInvoice,
@@ -52,12 +53,25 @@ import {
   startGmailAutoSync,
 } from "./services/gmailAutoSync.js";
 import { buildGmailClientStatus } from "./services/gmailSync.js";
-import { getEmailIntegrationStatus, sendInvoiceEmail, sendReceiptEmail } from "./services/email.js";
+import {
+  createGmailAuthorizationUrl,
+  deleteGmailCredentialsFromPortal,
+  exchangeGmailAuthorizationCode,
+  saveGmailCredentialsFromPortal,
+} from "./services/gmailAuth.js";
+import {
+  clearEmailTransportCache,
+  getEmailIntegrationStatus,
+  sendInvoiceEmail,
+  sendReceiptEmail,
+} from "./services/email.js";
+import { deleteEmailChannelSettings, updateEmailChannelSettings } from "./services/emailSettings.js";
 import integrationRouter from "./routes/integration.js";
 import { recordAuthAuditEvent } from "./services/authAudit.js";
 
 const app = express();
 const port = Number(process.env.FINANCE_API_PORT || process.env.PORT || 8787);
+const gmailOAuthStates = new Map();
 
 app.use(express.json({ limit: "18mb" }));
 app.use("/api", (_request, response, next) => {
@@ -69,6 +83,31 @@ function createHttpError(statusCode, message) {
   const error = new Error(message);
   error.statusCode = statusCode;
   return error;
+}
+
+function requireRecentPassword(request, password) {
+  const session = request.portalUser;
+  if (!session?.username || !authenticatePortalUser(session.username, password)) {
+    throw createHttpError(403, "Enter the current finance admin password to save email settings.");
+  }
+}
+
+function getRequestBaseUrl(request) {
+  const forwardedProto = request.headers["x-forwarded-proto"];
+  const protocol = Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto || request.protocol;
+  return `${protocol}://${request.get("host")}`;
+}
+
+function getGmailOAuthRedirectUri(request) {
+  return process.env.GMAIL_OAUTH_REDIRECT_URI?.trim() || `${getRequestBaseUrl(request)}/api/gmail/oauth/callback`;
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
 const publicReferralRateLimit = new Map();
@@ -178,6 +217,69 @@ app.post("/api/auth/logout", async (request, response, next) => {
     });
   } catch (error) {
     next(error);
+  }
+});
+
+app.get("/api/gmail/oauth/callback", async (request, response) => {
+  const { code, state, error } = request.query ?? {};
+  const pending = gmailOAuthStates.get(String(state || ""));
+  gmailOAuthStates.delete(String(state || ""));
+
+  response.setHeader("Cache-Control", "no-store");
+  response.type("html");
+
+  if (error) {
+    response.status(400).send(`
+      <main style="font-family: system-ui; padding: 32px;">
+        <h1>Gmail authorization was not completed</h1>
+        <p>${escapeHtml(error)}</p>
+        <p>You can close this tab and return to Setu Finance Settings.</p>
+      </main>
+    `);
+    return;
+  }
+
+  if (!pending || Date.now() - pending.createdAt > 10 * 60 * 1000) {
+    response.status(400).send(`
+      <main style="font-family: system-ui; padding: 32px;">
+        <h1>Gmail authorization expired</h1>
+        <p>Start the authorization again from Setu Finance Settings.</p>
+      </main>
+    `);
+    return;
+  }
+
+  if (!code) {
+    response.status(400).send(`
+      <main style="font-family: system-ui; padding: 32px;">
+        <h1>Gmail authorization code missing</h1>
+        <p>Start the authorization again from Setu Finance Settings.</p>
+      </main>
+    `);
+    return;
+  }
+
+  try {
+    const metadata = await exchangeGmailAuthorizationCode({
+      code: String(code),
+      redirectUri: pending.redirectUri,
+    });
+    await refreshGmailAutoSyncSchedule();
+    response.send(`
+      <main style="font-family: system-ui; padding: 32px;">
+        <h1>Gmail authorization complete</h1>
+        <p>Setu Finance can now sync Zelle receivables from ${escapeHtml(metadata.accountEmail || "the authorized mailbox")}.</p>
+        <p>You can close this tab and return to Settings.</p>
+      </main>
+    `);
+  } catch (callbackError) {
+    response.status(400).send(`
+      <main style="font-family: system-ui; padding: 32px;">
+        <h1>Gmail authorization failed</h1>
+        <p>${escapeHtml(callbackError.message || "The authorization could not be saved.")}</p>
+        <p>Confirm the OAuth redirect URI in Google Cloud and try again.</p>
+      </main>
+    `);
   }
 });
 
@@ -455,10 +557,11 @@ app.post("/api/admin/referral-program", async (request, response, next) => {
 
 app.post("/api/admin/gmail-sync", async (request, response, next) => {
   try {
-    const { config } = request.body ?? {};
+    const { config, adminPassword } = request.body ?? {};
     if (!config) {
       throw new Error("Gmail sync settings are required.");
     }
+    requireRecentPassword(request, adminPassword);
 
     const result = await updateGmailAutoSyncSettings(
       config,
@@ -468,6 +571,131 @@ app.post("/api/admin/gmail-sync", async (request, response, next) => {
     response.json({
       message: result.message,
       state: formatApiState(result.state),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post("/api/admin/gmail-oauth/credentials", async (request, response, next) => {
+  try {
+    const { credentialsJson, adminPassword } = request.body ?? {};
+    requireRecentPassword(request, adminPassword);
+
+    if (!credentialsJson) {
+      throw new Error("Upload or paste the Google OAuth JSON before saving.");
+    }
+
+    const result = await saveGmailCredentialsFromPortal(credentialsJson);
+    await refreshGmailAutoSyncSchedule();
+    const state = await loadState();
+    response.json({
+      message: result.clientChanged
+        ? "Gmail OAuth JSON saved. Reauthorize Gmail because the OAuth client changed."
+        : "Gmail OAuth JSON saved.",
+      oauth: {
+        credentialsType: result.credentialsType,
+        redirectUris: result.redirectUris,
+        callbackUrl: getGmailOAuthRedirectUri(request),
+      },
+      state: formatApiState(state),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post("/api/admin/gmail-oauth/start", async (request, response, next) => {
+  try {
+    const { adminPassword } = request.body ?? {};
+    requireRecentPassword(request, adminPassword);
+
+    const oauthState = randomBytes(24).toString("base64url");
+    const redirectUri = getGmailOAuthRedirectUri(request);
+    gmailOAuthStates.set(oauthState, {
+      createdAt: Date.now(),
+      username: request.portalUser?.username ?? "unknown",
+      redirectUri,
+    });
+    const authorizationUrl = await createGmailAuthorizationUrl({
+      state: oauthState,
+      redirectUri,
+    });
+
+    response.json({
+      authorizationUrl,
+      callbackUrl: redirectUri,
+      message: "Open the Google authorization link to connect the Zelle receivables mailbox.",
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post("/api/admin/gmail-oauth/delete", async (request, response, next) => {
+  try {
+    const { adminPassword, confirmationText } = request.body ?? {};
+    requireRecentPassword(request, adminPassword);
+
+    if (String(confirmationText ?? "").trim() !== "DELETE GMAIL") {
+      throw createHttpError(400, "Type DELETE GMAIL to clear the saved Gmail sync settings.");
+    }
+
+    await deleteGmailCredentialsFromPortal();
+    await refreshGmailAutoSyncSchedule();
+    const state = await loadState();
+
+    response.json({
+      message: "Saved Gmail OAuth JSON, token, and mailbox metadata cleared.",
+      state: formatApiState(state),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post("/api/admin/email-settings/:channelKey", async (request, response, next) => {
+  try {
+    const { config, adminPassword } = request.body ?? {};
+    requireRecentPassword(request, adminPassword);
+
+    if (!config) {
+      throw new Error("Email settings are required.");
+    }
+
+    const result = await updateEmailChannelSettings(
+      request.params.channelKey,
+      config,
+      request.portalUser?.username ?? "unknown",
+    );
+    clearEmailTransportCache(request.params.channelKey);
+    const state = await loadState();
+
+    response.json({
+      message: result.message,
+      state: formatApiState(state),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post("/api/admin/email-settings/:channelKey/delete", async (request, response, next) => {
+  try {
+    const { adminPassword, confirmationText } = request.body ?? {};
+    requireRecentPassword(request, adminPassword);
+
+    if (String(confirmationText ?? "").trim() !== "DELETE SETTINGS") {
+      throw createHttpError(400, "Type DELETE SETTINGS to clear saved email settings.");
+    }
+
+    const result = await deleteEmailChannelSettings(request.params.channelKey);
+    clearEmailTransportCache(request.params.channelKey);
+    const state = await loadState();
+
+    response.json({
+      message: result.message,
+      state: formatApiState(state),
     });
   } catch (error) {
     next(error);

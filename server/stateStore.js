@@ -7175,10 +7175,20 @@ export async function applyGmailSyncResult(syncResult) {
       await upsertExceptionFromMatch(client, exception);
     }
 
-    await upsertGmailIntegrationState(client, {
+    const gmailIntegrationState = {
       lastSyncAt: syncResult.syncedAt ?? new Date().toISOString(),
       lastSyncSummary: syncResult.summary ?? null,
-    });
+    };
+
+    if (syncResult.accountEmail) {
+      gmailIntegrationState.accountEmail = syncResult.accountEmail;
+    }
+
+    if (syncResult.accountEmailLastVerifiedAt) {
+      gmailIntegrationState.accountEmailLastVerifiedAt = syncResult.accountEmailLastVerifiedAt;
+    }
+
+    await upsertGmailIntegrationState(client, gmailIntegrationState);
 
     return hydratePortalState(client);
   });

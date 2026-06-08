@@ -1031,6 +1031,59 @@ function createGmailSyncForm(gmailStatus = {}) {
   };
 }
 
+const EMAIL_CHANNEL_DEFAULTS = {
+  invoiceReceipts: {
+    host: "smtp.gmail.com",
+    port: "587",
+    secure: false,
+    user: "",
+    from: "",
+  },
+  otp: {
+    host: "smtp.gmail.com",
+    port: "587",
+    secure: false,
+    user: "",
+    from: "",
+  },
+};
+
+function createEmailChannelForm(channelStatus = {}, defaults = {}) {
+  return {
+    host: channelStatus.host ?? defaults.host ?? "",
+    port: String(channelStatus.port ?? defaults.port ?? "587"),
+    secure: Boolean(channelStatus.secure ?? defaults.secure ?? false),
+    user: channelStatus.user ?? defaults.user ?? "",
+    from: channelStatus.from ?? defaults.from ?? "",
+    password: "",
+    adminPassword: "",
+    deleteConfirmation: "",
+  };
+}
+
+function createEmailChannelForms(emailStatus = {}) {
+  return {
+    invoiceReceipts: createEmailChannelForm(
+      emailStatus.channels?.invoiceReceipts,
+      EMAIL_CHANNEL_DEFAULTS.invoiceReceipts,
+    ),
+    otp: createEmailChannelForm(emailStatus.channels?.otp, EMAIL_CHANNEL_DEFAULTS.otp),
+  };
+}
+
+function getGmailAccountEmail(gmailStatus = {}) {
+  return String(gmailStatus.accountEmail ?? gmailStatus.emailAddress ?? "").trim();
+}
+
+function formatGmailAccountLabel(gmailStatus = {}) {
+  const accountEmail = getGmailAccountEmail(gmailStatus);
+  if (accountEmail) {
+    return accountEmail;
+  }
+
+  return gmailStatus?.authorized ? "Authorized mailbox not captured yet" : "No Gmail mailbox connected";
+}
+
 function formatTransactionDate(value) {
   if (!value) {
     return "Not captured";
@@ -1938,7 +1991,19 @@ function App() {
   const [gmailSyncForm, setGmailSyncForm] = useState(() =>
     createGmailSyncForm(createInitialState().integrationStatus?.gmail),
   );
+  const [gmailCredentialForm, setGmailCredentialForm] = useState({
+    adminPassword: "",
+    credentialsJson: "",
+    deleteConfirmation: "",
+  });
+  const [gmailAuthorizationUrl, setGmailAuthorizationUrl] = useState("");
+  const [emailChannelForms, setEmailChannelForms] = useState(() =>
+    createEmailChannelForms(createInitialState().integrationStatus?.email),
+  );
   const [savingGmailSyncSettings, setSavingGmailSyncSettings] = useState(false);
+  const [savingGmailCredentials, setSavingGmailCredentials] = useState(false);
+  const [startingGmailAuthorization, setStartingGmailAuthorization] = useState(false);
+  const [savingEmailChannelKey, setSavingEmailChannelKey] = useState("");
   const [auth, setAuth] = useState({
     checking: true,
     authenticated: false,
@@ -2054,6 +2119,7 @@ function App() {
   const referralTrend = buildReferralTrend(state.admin?.referrals ?? [], state.admin?.rewards ?? [], "month");
   const referralSubmissions = state.admin?.referralSubmissions ?? [];
   const feedbackSubmissions = state.admin?.feedbackSubmissions ?? [];
+  const emailStatus = state.integrationStatus?.email ?? {};
   const gmailSyncStatus = state.integrationStatus?.gmail ?? {};
   const globalSearchItems = buildGlobalSearchIndex({ state, counts });
   const globalSearchResults = searchGlobalSearchItems(globalSearchQuery, globalSearchItems);
@@ -2151,6 +2217,21 @@ function App() {
   }, [
     state.integrationStatus?.gmail?.autoSync?.enabled,
     state.integrationStatus?.gmail?.autoSync?.intervalMinutes,
+  ]);
+
+  useEffect(() => {
+    setEmailChannelForms(createEmailChannelForms(state.integrationStatus?.email));
+  }, [
+    state.integrationStatus?.email?.channels?.invoiceReceipts?.host,
+    state.integrationStatus?.email?.channels?.invoiceReceipts?.port,
+    state.integrationStatus?.email?.channels?.invoiceReceipts?.secure,
+    state.integrationStatus?.email?.channels?.invoiceReceipts?.user,
+    state.integrationStatus?.email?.channels?.invoiceReceipts?.from,
+    state.integrationStatus?.email?.channels?.otp?.host,
+    state.integrationStatus?.email?.channels?.otp?.port,
+    state.integrationStatus?.email?.channels?.otp?.secure,
+    state.integrationStatus?.email?.channels?.otp?.user,
+    state.integrationStatus?.email?.channels?.otp?.from,
   ]);
 
   useEffect(() => {
@@ -2724,11 +2805,17 @@ function App() {
       return;
     }
 
+    if (!gmailCredentialForm.adminPassword) {
+      pushToast("Enter the finance admin password to save Gmail sync settings.");
+      return;
+    }
+
     setSavingGmailSyncSettings(true);
     try {
       const data = await apiRequest("/api/admin/gmail-sync", {
         method: "POST",
         body: {
+          adminPassword: gmailCredentialForm.adminPassword,
           config: {
             enabled: gmailSyncForm.enabled,
             intervalMinutes,
@@ -2736,6 +2823,7 @@ function App() {
         },
       });
       setState(data.state);
+      setGmailCredentialForm((current) => ({ ...current, adminPassword: "" }));
       pushToast(data.message);
     } catch (error) {
       if (handleUnauthorized(error)) {
@@ -2744,6 +2832,203 @@ function App() {
       pushToast(error.message);
     } finally {
       setSavingGmailSyncSettings(false);
+    }
+  }
+
+  async function attachGmailOAuthJson(file) {
+    if (!file) {
+      return;
+    }
+
+    try {
+      const text = await file.text();
+      setGmailCredentialForm((current) => ({ ...current, credentialsJson: text }));
+      pushToast("OAuth JSON loaded into Settings. Review and save it.");
+    } catch {
+      pushToast("Could not read the selected OAuth JSON file.");
+    }
+  }
+
+  async function saveGmailOAuthCredentials() {
+    if (!gmailCredentialForm.adminPassword) {
+      pushToast("Enter the finance admin password before saving OAuth JSON.");
+      return;
+    }
+
+    if (!gmailCredentialForm.credentialsJson.trim()) {
+      pushToast("Upload or paste the Google OAuth JSON first.");
+      return;
+    }
+
+    setSavingGmailCredentials(true);
+    try {
+      const data = await apiRequest("/api/admin/gmail-oauth/credentials", {
+        method: "POST",
+        body: {
+          adminPassword: gmailCredentialForm.adminPassword,
+          credentialsJson: gmailCredentialForm.credentialsJson,
+        },
+      });
+      setState(data.state);
+      setGmailCredentialForm((current) => ({ ...current, credentialsJson: "" }));
+      pushToast(data.message);
+    } catch (error) {
+      if (handleUnauthorized(error)) {
+        return;
+      }
+      pushToast(error.message);
+    } finally {
+      setSavingGmailCredentials(false);
+    }
+  }
+
+  async function startGmailAuthorization() {
+    if (!gmailCredentialForm.adminPassword) {
+      pushToast("Enter the finance admin password before starting Gmail authorization.");
+      return;
+    }
+
+    setStartingGmailAuthorization(true);
+    try {
+      const data = await apiRequest("/api/admin/gmail-oauth/start", {
+        method: "POST",
+        body: {
+          adminPassword: gmailCredentialForm.adminPassword,
+        },
+      });
+      setGmailAuthorizationUrl(data.authorizationUrl || "");
+      if (data.authorizationUrl) {
+        window.open(data.authorizationUrl, "_blank", "noopener,noreferrer");
+      }
+      pushToast(data.message);
+    } catch (error) {
+      if (handleUnauthorized(error)) {
+        return;
+      }
+      pushToast(error.message);
+    } finally {
+      setStartingGmailAuthorization(false);
+    }
+  }
+
+  async function deleteGmailOAuthSettings() {
+    if (!gmailCredentialForm.adminPassword) {
+      pushToast("Enter the finance admin password before clearing Gmail settings.");
+      return;
+    }
+
+    if (gmailCredentialForm.deleteConfirmation.trim() !== "DELETE GMAIL") {
+      pushToast("Type DELETE GMAIL to clear saved Gmail sync settings.");
+      return;
+    }
+
+    setSavingGmailCredentials(true);
+    try {
+      const data = await apiRequest("/api/admin/gmail-oauth/delete", {
+        method: "POST",
+        body: {
+          adminPassword: gmailCredentialForm.adminPassword,
+          confirmationText: gmailCredentialForm.deleteConfirmation,
+        },
+      });
+      setState(data.state);
+      setGmailAuthorizationUrl("");
+      setGmailCredentialForm({
+        adminPassword: "",
+        credentialsJson: "",
+        deleteConfirmation: "",
+      });
+      pushToast(data.message);
+    } catch (error) {
+      if (handleUnauthorized(error)) {
+        return;
+      }
+      pushToast(error.message);
+    } finally {
+      setSavingGmailCredentials(false);
+    }
+  }
+
+  async function saveEmailChannelSettings(channelKey) {
+    const form = emailChannelForms[channelKey];
+    if (!form?.adminPassword) {
+      pushToast("Enter the finance admin password before saving email settings.");
+      return;
+    }
+
+    setSavingEmailChannelKey(channelKey);
+    try {
+      const data = await apiRequest(`/api/admin/email-settings/${channelKey}`, {
+        method: "POST",
+        body: {
+          adminPassword: form.adminPassword,
+          config: {
+            host: form.host,
+            port: form.port,
+            secure: form.secure,
+            user: form.user,
+            from: form.from,
+            password: form.password,
+          },
+        },
+      });
+      setState(data.state);
+      setEmailChannelForms((current) => ({
+        ...current,
+        [channelKey]: {
+          ...current[channelKey],
+          password: "",
+          adminPassword: "",
+          deleteConfirmation: "",
+        },
+      }));
+      pushToast(data.message);
+    } catch (error) {
+      if (handleUnauthorized(error)) {
+        return;
+      }
+      pushToast(error.message);
+    } finally {
+      setSavingEmailChannelKey("");
+    }
+  }
+
+  async function deleteEmailChannelSettings(channelKey) {
+    const form = emailChannelForms[channelKey];
+    if (!form?.adminPassword) {
+      pushToast("Enter the finance admin password before clearing email settings.");
+      return;
+    }
+
+    if (form.deleteConfirmation.trim() !== "DELETE SETTINGS") {
+      pushToast("Type DELETE SETTINGS to clear saved email settings.");
+      return;
+    }
+
+    setSavingEmailChannelKey(channelKey);
+    try {
+      const data = await apiRequest(`/api/admin/email-settings/${channelKey}/delete`, {
+        method: "POST",
+        body: {
+          adminPassword: form.adminPassword,
+          confirmationText: form.deleteConfirmation,
+        },
+      });
+      setState(data.state);
+      setEmailChannelForms((current) => ({
+        ...current,
+        [channelKey]: {
+          ...createEmailChannelForm(data.state?.integrationStatus?.email?.channels?.[channelKey], EMAIL_CHANNEL_DEFAULTS[channelKey]),
+        },
+      }));
+      pushToast(data.message);
+    } catch (error) {
+      if (handleUnauthorized(error)) {
+        return;
+      }
+      pushToast(error.message);
+    } finally {
+      setSavingEmailChannelKey("");
     }
   }
 
@@ -3932,13 +4217,36 @@ function updateOnboardingForm(field, value) {
         {view === "settings" && (
           <SettingsView
             username={auth.username}
+            emailStatus={emailStatus}
+            emailChannelForms={emailChannelForms}
+            gmailCredentialForm={gmailCredentialForm}
             referralProgramForm={referralProgramForm}
             gmailSyncStatus={gmailSyncStatus}
             gmailSyncForm={gmailSyncForm}
             savingReferralProgram={savingReferralProgram}
             savingGmailSync={savingGmailSyncSettings}
+            savingGmailCredentials={savingGmailCredentials}
+            startingGmailAuthorization={startingGmailAuthorization}
+            savingEmailChannelKey={savingEmailChannelKey}
+            gmailAuthorizationUrl={gmailAuthorizationUrl}
+            gmailCallbackUrl={`${window.location.origin}/api/gmail/oauth/callback`}
             onReferralFormChange={(field, value) =>
               setReferralProgramForm((current) => ({
+                ...current,
+                [field]: value,
+              }))
+            }
+            onEmailChannelFormChange={(channelKey, field, value) =>
+              setEmailChannelForms((current) => ({
+                ...current,
+                [channelKey]: {
+                  ...current[channelKey],
+                  [field]: value,
+                },
+              }))
+            }
+            onGmailCredentialFormChange={(field, value) =>
+              setGmailCredentialForm((current) => ({
                 ...current,
                 [field]: value,
               }))
@@ -3949,6 +4257,12 @@ function updateOnboardingForm(field, value) {
                 [field]: value,
               }))
             }
+            onGmailOAuthFile={attachGmailOAuthJson}
+            onSaveGmailOAuthCredentials={saveGmailOAuthCredentials}
+            onStartGmailAuthorization={startGmailAuthorization}
+            onDeleteGmailOAuthSettings={deleteGmailOAuthSettings}
+            onSaveEmailChannel={saveEmailChannelSettings}
+            onDeleteEmailChannel={deleteEmailChannelSettings}
             onSaveReferralProgram={saveReferralProgram}
             onSaveGmailSync={saveGmailSyncSettings}
           />
@@ -8122,6 +8436,8 @@ function ConsoleView({
     ? `Auto sync ${gmailAutoSync.intervalMinutes || 5} min`
     : "Auto sync paused";
   const gmailNextSyncAt = gmailAutoSync?.nextRunAt;
+  const gmailAccountEmail = getGmailAccountEmail(integrationStatus?.gmail);
+  const gmailAccountLabel = formatGmailAccountLabel(integrationStatus?.gmail);
   const completedPayments = [...payments]
     .filter((payment) => payment.appliedAt)
     .sort(
@@ -8143,7 +8459,9 @@ function ConsoleView({
   const currentTab = receivablesTabs.some((tab) => tab.label === activeTab) ? activeTab : "Overview";
   const inboxSyncCopy = gmailConfigured
     ? gmailAuthorized
-      ? "Gmail is authorized for Zelle subject-only sync."
+      ? gmailAccountEmail
+        ? `Gmail is authorized for Zelle subject-only sync from ${gmailAccountEmail}.`
+        : "Gmail is authorized for Zelle subject-only sync."
       : "Gmail is configured but needs reauthorization before sync can run."
     : "Gmail is not configured yet.";
 
@@ -8695,6 +9013,7 @@ function ConsoleView({
                     : "Gmail not configured"}
                 </div>
                 <div className="sub">{inboxSyncCopy}</div>
+                <div className="sub">Mailbox: {gmailAccountLabel}</div>
               </div>
               <div className="detail-card sync-workspace-card">
                 <div className="detail-label">Schedule</div>
@@ -8724,78 +9043,245 @@ function ConsoleView({
 
 function SettingsView({
   username,
+  emailStatus,
+  emailChannelForms,
+  gmailCredentialForm,
   referralProgramForm,
   gmailSyncStatus,
   gmailSyncForm,
   savingReferralProgram,
   savingGmailSync,
+  savingGmailCredentials,
+  startingGmailAuthorization,
+  savingEmailChannelKey,
+  gmailAuthorizationUrl,
+  gmailCallbackUrl,
   onReferralFormChange,
+  onEmailChannelFormChange,
+  onGmailCredentialFormChange,
   onGmailSyncFormChange,
+  onGmailOAuthFile,
+  onSaveGmailOAuthCredentials,
+  onStartGmailAuthorization,
+  onDeleteGmailOAuthSettings,
+  onSaveEmailChannel,
+  onDeleteEmailChannel,
   onSaveReferralProgram,
   onSaveGmailSync,
 }) {
+  const [settingsTab, setSettingsTab] = useState("zelleSync");
+  const gmailAccountLabel = formatGmailAccountLabel(gmailSyncStatus);
+  const invoiceEmailStatus = emailStatus?.channels?.invoiceReceipts ?? {};
+  const otpEmailStatus = emailStatus?.channels?.otp ?? {};
+  const settingsTabs = [
+    { key: "zelleSync", label: "Zelle Sync" },
+    { key: "invoiceReceipts", label: "Invoice Receipt" },
+    { key: "otp", label: "OTP" },
+    { key: "referrals", label: "Referrals" },
+  ];
+
+  function renderEmailChannelCard({ channelKey, title, purpose, status }) {
+    const form = emailChannelForms?.[channelKey] ?? createEmailChannelForm(status, EMAIL_CHANNEL_DEFAULTS[channelKey]);
+    const missing = status?.missing ?? [];
+    const isSaving = savingEmailChannelKey === channelKey;
+
+    return (
+      <div className="chart-card admin-form-card email-channel-card" key={channelKey}>
+        <div className="admin-rule-preview admin-rule-preview-hero">
+          <div className="detail-label">{title}</div>
+          <div className="cust">{status?.configured ? "Ready to send" : "Needs setup"}</div>
+          <div className="sub">{purpose}</div>
+          <div className="sub">
+            {status?.configured
+              ? `Sending from ${status.from}.`
+              : `Missing: ${missing.join(", ") || "SMTP settings"}.`}
+          </div>
+        </div>
+        <div className="field-row">
+          <div className="field">
+            <label>SMTP host</label>
+            <input
+              value={form.host}
+              onChange={(event) => onEmailChannelFormChange(channelKey, "host", event.target.value)}
+              placeholder="smtp.gmail.com"
+            />
+          </div>
+          <div className="field">
+            <label>SMTP port</label>
+            <input
+              value={form.port}
+              onChange={(event) => onEmailChannelFormChange(channelKey, "port", event.target.value)}
+              placeholder="587"
+            />
+          </div>
+        </div>
+        <label className="check-row admin-check-row">
+          <input
+            type="checkbox"
+            checked={form.secure}
+            onChange={(event) => onEmailChannelFormChange(channelKey, "secure", event.target.checked)}
+          />
+          Use SSL from connection start
+        </label>
+        <div className="field-row">
+          <div className="field">
+            <label>SMTP user</label>
+            <input
+              value={form.user}
+              onChange={(event) => onEmailChannelFormChange(channelKey, "user", event.target.value)}
+              placeholder="name@company.com"
+            />
+          </div>
+          <div className="field">
+            <label>From address</label>
+            <input
+              value={form.from}
+              onChange={(event) => onEmailChannelFormChange(channelKey, "from", event.target.value)}
+              placeholder="Setu Finance <name@company.com>"
+            />
+          </div>
+        </div>
+        <div className="field-row">
+          <div className="field">
+            <label>Google app password, not Gmail password</label>
+            <input
+              type="password"
+              value={form.password}
+              onChange={(event) => onEmailChannelFormChange(channelKey, "password", event.target.value)}
+              placeholder={status?.passwordSet ? "Saved; leave blank to keep" : "16-character app password"}
+              autoComplete="new-password"
+            />
+            <div className="field-help">
+              Generate a one-time Google App Password for Setu; paste that code here, not your normal
+              mailbox password.{" "}
+              <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer">
+                Open Google App Passwords
+              </a>
+            </div>
+          </div>
+          <div className="field">
+            <label>Finance admin password</label>
+            <input
+              type="password"
+              value={form.adminPassword}
+              onChange={(event) => onEmailChannelFormChange(channelKey, "adminPassword", event.target.value)}
+              placeholder="Re-enter password to save"
+              autoComplete="current-password"
+            />
+          </div>
+        </div>
+        <div className="modal-actions settings-card-actions">
+          <button className="btn btn-primary btn-sm" onClick={() => onSaveEmailChannel(channelKey)} disabled={isSaving}>
+            {isSaving ? "Saving..." : "Save email settings"}
+          </button>
+        </div>
+        <div className="settings-delete-zone">
+          <div>
+            <div className="detail-label">Clear saved settings</div>
+            <div className="sub">
+              Removes the portal-saved SMTP values for this channel. Environment defaults, if any, remain available.
+            </div>
+          </div>
+          <div className="field-row">
+            <div className="field">
+              <label>Confirm clear</label>
+              <input
+                value={form.deleteConfirmation}
+                onChange={(event) => onEmailChannelFormChange(channelKey, "deleteConfirmation", event.target.value)}
+                placeholder="Type DELETE SETTINGS"
+              />
+              <div className="field-help">Type DELETE SETTINGS to clear only this tab&apos;s saved SMTP values.</div>
+            </div>
+            <div className="field settings-delete-action">
+              <label>Action</label>
+              <button className="btn btn-danger btn-sm" onClick={() => onDeleteEmailChannel(channelKey)} disabled={isSaving}>
+                Clear saved settings
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
       <div className="topbar">
         <div>
           <h1>Settings</h1>
           <div className="sub">
-            Manage profile-level access, automation timing, and program rules from one place.
+            Signed in as {username || "finance admin"} · choose the setup tab you want to manage.
           </div>
         </div>
       </div>
       <div className="content">
-        <section className="section">
-          <div className="section-head">
-            <h2>User profile</h2>
-          </div>
-          <div className="chart-card admin-form-card">
-            <div className="field-row">
-              <div className="field">
-                <label>Signed-in user</label>
-                <div className="admin-rule-preview">{username || "Unknown user"}</div>
-              </div>
-              <div className="field">
-                <label>Portal role</label>
-                <div className="admin-rule-preview">Finance administrator</div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="section">
-          <div className="section-head">
-            <h2>Gmail sync automation</h2>
-            <button className="btn btn-primary btn-sm" onClick={onSaveGmailSync} disabled={savingGmailSync}>
-              {savingGmailSync ? "Saving..." : "Save sync settings"}
+        <div className="finance-tabs settings-tabs" role="tablist" aria-label="Settings sections">
+          {settingsTabs.map((tab) => (
+            <button
+              className={`finance-tab ${settingsTab === tab.key ? "active" : ""}`}
+              key={tab.key}
+              onClick={() => setSettingsTab(tab.key)}
+              role="tab"
+              type="button"
+              aria-selected={settingsTab === tab.key}
+            >
+              {tab.label}
             </button>
+          ))}
+        </div>
+
+        {settingsTab === "zelleSync" && (
+          <section className="section">
+          <div className="section-head">
+            <h2>Zelle Sync</h2>
           </div>
           <div className="section-desc">
-            These settings control the automatic Zelle inbox sync. Manual sync remains available in
-            the billing console.
+            This tab configures the Gmail inbox used by Finance Receivables to sync Zelle payment notifications.
           </div>
-          <div className="chart-card admin-form-card">
+
+          <div className="chart-card admin-form-card email-channel-card">
             <div className="admin-rule-preview admin-rule-preview-hero">
-              <div className="detail-label">
-                {gmailSyncStatus?.autoSync?.active ? "Automatic sync active" : "Automatic sync paused"}
-              </div>
+              <div className="detail-label">Receivables sync mailbox</div>
               <div className="cust">
-                {gmailSyncForm.enabled
-                  ? `Runs every ${gmailSyncForm.intervalMinutes || 5} minute${Number(gmailSyncForm.intervalMinutes) === 1 ? "" : "s"}.`
-                  : "Scheduled sync is turned off."}
+                {gmailSyncStatus?.authorized ? `Connected: ${gmailAccountLabel}` : "Gmail authorization needed"}
               </div>
               <div className="sub">
-                Last sync:{" "}
-                {gmailSyncStatus?.lastSyncAt
-                  ? new Date(gmailSyncStatus.lastSyncAt).toLocaleString()
-                  : "not run yet"}
-                {gmailSyncStatus?.autoSync?.nextRunAt
-                  ? ` · Next run: ${new Date(gmailSyncStatus.autoSync.nextRunAt).toLocaleString()}`
-                  : ""}
+                Reads Zelle payment notifications into Payments to confirm and Exceptions.
               </div>
-              {gmailSyncStatus?.autoSync?.lastError && (
-                <div className="sub danger-text">{gmailSyncStatus.autoSync.lastError}</div>
-              )}
+              <div className="sub">
+                Callback URI: <span className="mono">{gmailCallbackUrl}</span>
+              </div>
+            </div>
+            <div className="field-row">
+              <div className="field">
+                <label>Google OAuth JSON</label>
+                <input
+                  type="file"
+                  accept="application/json,.json"
+                  onChange={(event) => onGmailOAuthFile(event.target.files?.[0])}
+                />
+                <textarea
+                  value={gmailCredentialForm.credentialsJson}
+                  onChange={(event) => onGmailCredentialFormChange("credentialsJson", event.target.value)}
+                  rows={4}
+                  placeholder="Paste OAuth client JSON here, or choose the file above."
+                />
+              </div>
+              <div className="field">
+                <label>Finance admin password</label>
+                <input
+                  type="password"
+                  value={gmailCredentialForm.adminPassword}
+                  onChange={(event) => onGmailCredentialFormChange("adminPassword", event.target.value)}
+                  placeholder="Re-enter password to save"
+                  autoComplete="current-password"
+                />
+                <div className="admin-rule-preview">
+                  {gmailSyncStatus?.configured && gmailSyncStatus?.authorized
+                    ? `Authorized mailbox: ${gmailAccountLabel}`
+                    : "Save OAuth JSON, then authorize Gmail."}
+                </div>
+              </div>
             </div>
             <label className="check-row admin-check-row">
               <input
@@ -8803,7 +9289,7 @@ function SettingsView({
                 checked={gmailSyncForm.enabled}
                 onChange={(event) => onGmailSyncFormChange("enabled", event.target.checked)}
               />
-              Enable automatic Gmail sync
+              Enable automatic receivables sync
             </label>
             <div className="field-row">
               <div className="field">
@@ -8818,20 +9304,108 @@ function SettingsView({
                 />
               </div>
               <div className="field">
-                <label>Status</label>
+                <label>Sync status</label>
                 <div className="admin-rule-preview">
-                  {gmailSyncStatus?.configured && gmailSyncStatus?.authorized
-                    ? gmailSyncStatus?.autoSync?.active
-                      ? "Gmail is authorized and scheduled sync is active."
-                      : gmailSyncStatus?.autoSync?.reason || "Gmail is authorized, but scheduled sync is not active."
-                    : "Gmail credentials or token are missing."}
+                  {gmailSyncStatus?.lastSyncAt
+                    ? `Last sync: ${new Date(gmailSyncStatus.lastSyncAt).toLocaleString()}`
+                    : "No sync has run yet."}
+                </div>
+              </div>
+            </div>
+            {gmailAuthorizationUrl ? (
+              <div className="field">
+                <label>Authorization link</label>
+                <div className="admin-rule-preview">
+                  <a href={gmailAuthorizationUrl} target="_blank" rel="noreferrer">
+                    Open Google authorization
+                  </a>
+                </div>
+              </div>
+            ) : null}
+            <div className="modal-actions">
+              <button
+                className="btn btn-sm"
+                onClick={onSaveGmailOAuthCredentials}
+                disabled={savingGmailCredentials}
+              >
+                {savingGmailCredentials ? "Saving..." : "Save OAuth JSON"}
+              </button>
+              <button
+                className="btn btn-sm"
+                onClick={onStartGmailAuthorization}
+                disabled={startingGmailAuthorization}
+              >
+                {startingGmailAuthorization ? "Starting..." : "Authorize Gmail"}
+              </button>
+              <button className="btn btn-primary btn-sm" onClick={onSaveGmailSync} disabled={savingGmailSync}>
+                {savingGmailSync ? "Saving..." : "Save sync schedule"}
+              </button>
+            </div>
+            <div className="settings-delete-zone">
+              <div>
+                <div className="detail-label">Clear Gmail sync settings</div>
+                <div className="sub">
+                  Removes saved OAuth JSON, token, and mailbox metadata. Existing synced payments stay in finance records.
+                </div>
+              </div>
+              <div className="field-row">
+                <div className="field">
+                  <label>Confirm clear</label>
+                  <input
+                    value={gmailCredentialForm.deleteConfirmation}
+                    onChange={(event) => onGmailCredentialFormChange("deleteConfirmation", event.target.value)}
+                    placeholder="Type DELETE GMAIL"
+                  />
+                  <div className="field-help">Type DELETE GMAIL to remove the saved OAuth JSON, token, and synced mailbox identity.</div>
+                </div>
+                <div className="field settings-delete-action">
+                  <label>Action</label>
+                  <button className="btn btn-danger btn-sm" onClick={onDeleteGmailOAuthSettings} disabled={savingGmailCredentials}>
+                    Clear Gmail settings
+                  </button>
                 </div>
               </div>
             </div>
           </div>
-        </section>
+          </section>
+        )}
 
-        <section className="section">
+        {settingsTab === "invoiceReceipts" && (
+          <section className="section">
+            <div className="section-head">
+              <h2>Invoice and receipt sender</h2>
+            </div>
+            <div className="section-desc">
+              This tab configures the outbound mailbox used by Finance Billing to send customer invoices and PDF receipts.
+            </div>
+          {renderEmailChannelCard({
+            channelKey: "invoiceReceipts",
+            title: "Invoice and receipt sender",
+            purpose: "Sends customer invoices and PDF receipts from the finance mailbox.",
+            status: invoiceEmailStatus,
+          })}
+          </section>
+        )}
+
+        {settingsTab === "otp" && (
+          <section className="section">
+            <div className="section-head">
+              <h2>OTP sender</h2>
+            </div>
+            <div className="section-desc">
+              This tab configures the outbound mailbox used by Access Security to send one-time passcodes and verification emails.
+            </div>
+          {renderEmailChannelCard({
+            channelKey: "otp",
+            title: "OTP sender",
+            purpose: "Reserved for login and verification OTPs when MFA is enabled.",
+            status: otpEmailStatus,
+          })}
+          </section>
+        )}
+
+        {settingsTab === "referrals" && (
+          <section className="section">
           <div className="section-head">
             <h2>Referral rules</h2>
             <button className="btn btn-primary btn-sm" onClick={onSaveReferralProgram} disabled={savingReferralProgram}>
@@ -8839,8 +9413,8 @@ function SettingsView({
             </button>
           </div>
           <div className="section-desc">
-            Rule changes only affect new referrals going forward. Each existing relationship keeps
-            its recorded rule snapshot.
+            This tab configures Referral Program rules used to qualify and apply new referral bonuses.
+            Existing relationships keep their recorded rule snapshot.
           </div>
           <div className="chart-card admin-form-card">
             <div className="admin-rule-preview admin-rule-preview-hero">
@@ -8926,7 +9500,8 @@ function SettingsView({
               </div>
             </div>
           </div>
-        </section>
+          </section>
+        )}
       </div>
     </div>
   );

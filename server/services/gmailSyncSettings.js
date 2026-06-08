@@ -54,6 +54,8 @@ export function normalizeGmailAutoSyncSettings(settings = {}) {
 
 export function normalizeGmailIntegrationState(state = {}) {
   return {
+    accountEmail: state.accountEmail ?? null,
+    accountEmailLastVerifiedAt: state.accountEmailLastVerifiedAt ?? null,
     lastSyncAt: state.lastSyncAt ?? null,
     lastSyncSummary: state.lastSyncSummary ?? null,
     autoSyncSettings: normalizeGmailAutoSyncSettings(state.autoSyncSettings ?? {}),

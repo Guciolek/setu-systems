@@ -1,35 +1,32 @@
 import nodemailer from "nodemailer";
 import { renderInvoiceEmail, renderReceiptEmail } from "./templates.js";
 import { buildReceiptPdfFilename, generateReceiptPdf } from "./receiptPdf.js";
+import { getEmailChannelConfig, getEmailSettingsStatus } from "./emailSettings.js";
 
-let cachedTransporter;
+const cachedTransporters = new Map();
 
-function hasValue(value) {
-  return Boolean(value && String(value).trim());
-}
-
-function isGmailTransport() {
-  const host = String(process.env.SMTP_HOST || "").trim().toLowerCase();
-  const user = String(process.env.SMTP_USER || "").trim().toLowerCase();
+function isGmailTransport(config) {
+  const host = String(config?.host || "").trim().toLowerCase();
+  const user = String(config?.user || "").trim().toLowerCase();
   return host === "smtp.gmail.com" || user.endsWith("@gmail.com");
 }
 
-function getNormalizedSmtpPassword() {
-  const raw = String(process.env.SMTP_PASS || "");
+function getNormalizedSmtpPassword(config) {
+  const raw = String(config?.password || "");
   const trimmed = raw.trim();
 
-  if (isGmailTransport()) {
+  if (isGmailTransport(config)) {
     return trimmed.replace(/\s+/g, "");
   }
 
   return trimmed;
 }
 
-function explainEmailError(error) {
-  if (error?.code === "EAUTH" && isGmailTransport()) {
-    const username = process.env.SMTP_USER?.trim() || "your Gmail account";
+function explainEmailError(error, config) {
+  if (error?.code === "EAUTH" && isGmailTransport(config)) {
+    const username = config?.user?.trim() || "your Gmail account";
     const authError = new Error(
-      `Gmail rejected the outbound login for ${username}. Use a Gmail App Password in SMTP_PASS; a normal Gmail password will not work.`,
+      `Gmail rejected the outbound login for ${username}. Use a Google App Password, not the normal Gmail or Workspace password.`,
     );
     authError.statusCode = 400;
     return authError;
@@ -39,54 +36,60 @@ function explainEmailError(error) {
 }
 
 export function getEmailIntegrationStatus() {
-  const configured =
-    hasValue(process.env.SMTP_URL) ||
-    (hasValue(process.env.SMTP_HOST) &&
-      hasValue(process.env.SMTP_PORT) &&
-      hasValue(process.env.SMTP_USER) &&
-      hasValue(process.env.SMTP_PASS) &&
-      hasValue(process.env.SMTP_FROM));
-
-  return {
-    configured,
-    from: process.env.SMTP_FROM?.trim() || null,
-  };
+  return getEmailSettingsStatus();
 }
 
-function getTransporter() {
-  if (cachedTransporter) {
-    return cachedTransporter;
+export function clearEmailTransportCache(channelKey = null) {
+  if (channelKey) {
+    cachedTransporters.delete(channelKey);
+    return;
   }
 
-  if (process.env.SMTP_URL?.trim()) {
-    cachedTransporter = nodemailer.createTransport(process.env.SMTP_URL.trim());
-    return cachedTransporter;
+  cachedTransporters.clear();
+}
+
+function getTransporter(channelKey = "invoiceReceipts") {
+  if (cachedTransporters.has(channelKey)) {
+    return cachedTransporters.get(channelKey);
   }
 
-  if (!getEmailIntegrationStatus().configured) {
+  const config = getEmailChannelConfig(channelKey);
+
+  if (config.smtpUrl?.trim()) {
+    const transporter = nodemailer.createTransport(config.smtpUrl.trim());
+    const cached = { transporter, config };
+    cachedTransporters.set(channelKey, cached);
+    return cached;
+  }
+
+  if (!getEmailIntegrationStatus().channels?.[channelKey]?.configured) {
     throw new Error(
       "Email is not configured yet. Add SMTP settings to .env before sending real mail.",
     );
   }
 
-  cachedTransporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST.trim(),
-    port: Number(process.env.SMTP_PORT),
-    secure: String(process.env.SMTP_SECURE || "").toLowerCase() === "true",
+  const transporter = nodemailer.createTransport({
+    host: config.host.trim(),
+    port: Number(config.port),
+    secure: Boolean(config.secure),
     auth: {
-      user: process.env.SMTP_USER.trim(),
-      pass: getNormalizedSmtpPassword(),
+      user: config.user.trim(),
+      pass: getNormalizedSmtpPassword(config),
     },
   });
+  const cached = { transporter, config };
+  cachedTransporters.set(channelKey, cached);
 
-  return cachedTransporter;
+  return cached;
 }
 
-async function sendMessage({ to, subject, text, html, attachments = [] }) {
+async function sendMessage({ to, subject, text, html, attachments = [], channelKey = "invoiceReceipts" }) {
+  const config = getEmailChannelConfig(channelKey);
+
   try {
-    const transporter = getTransporter();
+    const { transporter } = getTransporter(channelKey);
     return await transporter.sendMail({
-      from: process.env.SMTP_FROM.trim(),
+      from: config.from.trim(),
       to,
       subject,
       text,
@@ -94,7 +97,7 @@ async function sendMessage({ to, subject, text, html, attachments = [] }) {
       attachments,
     });
   } catch (error) {
-    throw explainEmailError(error);
+    throw explainEmailError(error, config);
   }
 }
 
@@ -124,5 +127,15 @@ export async function sendReceiptEmail({ customer, payment, invoice, to }) {
         contentType: "application/pdf",
       },
     ],
+  });
+}
+
+export async function sendOtpEmail({ to, code, purpose = "Setu verification" }) {
+  return sendMessage({
+    channelKey: "otp",
+    to,
+    subject: `${purpose} code`,
+    text: `Your ${purpose.toLowerCase()} code is ${code}.`,
+    html: `<p>Your ${purpose.toLowerCase()} code is <strong>${code}</strong>.</p>`,
   });
 }

@@ -175,7 +175,7 @@ Use this to pull Zelle confirmation emails into the portal.
    - `Payments to confirm`
    - `Exceptions`
 5. If no new payments appear, check sync settings and Gmail authorization in `Settings`.
-6. If sync reports `Gmail authorization expired or was revoked`, run `npm run gmail:authorize` locally and retry sync.
+6. If sync reports `Gmail authorization expired or was revoked`, open `Settings` > `Zelle Sync`, save the current OAuth JSON if needed, and click `Authorize Gmail`.
 
 What the sync captures:
 
@@ -438,18 +438,22 @@ Use this for admin-controlled configuration.
 
 1. Open the user/profile area.
 2. Click `Settings`.
-3. Review Gmail auto-sync settings.
-4. Enable or disable auto-sync.
-5. Change sync interval if needed.
-6. Review referral-program rules.
-7. Update bonus amount, qualification threshold, or program enabled state.
-8. Save changes.
+3. Use the top worksheet-style tabs to pick the setup area you are changing.
+4. In `Zelle Sync`, upload or paste the Google OAuth JSON, authorize the Gmail inbox, enable/disable auto-sync, and set the sync interval.
+5. In `Invoice Receipt`, configure the SMTP mailbox used to send customer invoices and PDF receipts.
+6. In `OTP`, configure the SMTP mailbox reserved for one-time passcodes and verification emails.
+7. In `Referrals`, review and update the referral bonus rules for new referral relationships.
+8. Re-enter the finance admin password before saving sensitive email settings.
+9. Use the clear/delete section inside each tab to remove that tab's saved portal settings.
 
 Admin notes:
 
 - Gmail sync defaults to every 5 minutes when enabled.
-- Changes are stored in the backend database.
-- Production secrets should be managed outside Git.
+- `Google app password, not Gmail password` means a Google-generated 16-character app password, not the user's normal mailbox password.
+- Generate Google app passwords from `https://myaccount.google.com/apppasswords` after 2-Step Verification is enabled on the Workspace account.
+- If Google Workspace policy blocks app passwords, use an approved SMTP relay or Workspace mail sending configuration instead.
+- Gmail OAuth JSON, Gmail tokens, and portal-saved SMTP values are stored as local credential files in development and must be backed by AWS Secrets Manager or SSM Parameter Store for production.
+- Production secrets should never be committed to Git.
 
 ## 21. Daily Operating Checklist
 

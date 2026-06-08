@@ -301,7 +301,10 @@ function answerSyncStatus(state) {
 function answerEmailStatus(state) {
   const email = state.integrationStatus?.email;
   if (!email?.configured) {
-    return "Outbound email is not configured yet.";
+    const missing = email?.missing?.length ? ` Missing: ${email.missing.join(", ")}.` : "";
+    const sender = email?.from || email?.user;
+    const senderCopy = sender ? ` Sender is set to ${sender}.` : "";
+    return `Outbound email is not configured yet.${senderCopy}${missing}`;
   }
 
   return `Outbound email is ready and sending from ${email.from}.`;

@@ -2,8 +2,10 @@ import { google } from "googleapis";
 import {
   authorizeGmail,
   createGmailReauthorizationError,
+  getGmailAccountMetadata,
   getGmailIntegrationStatus,
   isGmailInvalidGrantError,
+  refreshGmailAccountMetadata,
 } from "./gmailAuth.js";
 import { matchPaymentToState } from "./matching.js";
 
@@ -371,6 +373,10 @@ function buildIncrementalQuery(state) {
 export async function syncGmailInbox(state) {
   const auth = await authorizeGmail();
   const gmail = google.gmail({ version: "v1", auth });
+  const accountMetadata = await refreshGmailAccountMetadata(auth, gmail).catch((error) => {
+    console.warn("Could not refresh Gmail account metadata", error.message);
+    return getGmailAccountMetadata();
+  });
   const { query, window } = buildIncrementalQuery(state);
   const maxResults = Number(process.env.GMAIL_MAX_RESULTS || 20);
 
@@ -530,6 +536,8 @@ export async function syncGmailInbox(state) {
     syncedAt,
     syncWindow: window,
     summary,
+    accountEmail: accountMetadata.accountEmail ?? null,
+    accountEmailLastVerifiedAt: accountMetadata.accountEmailLastVerifiedAt ?? null,
     message: buildSyncMessage(summary),
   };
 }
@@ -537,10 +545,14 @@ export async function syncGmailInbox(state) {
 export function buildGmailClientStatus(state) {
   const base = getGmailIntegrationStatus();
   const window = deriveIncrementalWindow(state);
+  const gmailState = state.integrations?.gmail ?? {};
   return {
     ...base,
-    lastSyncAt: state.integrations?.gmail?.lastSyncAt ?? null,
-    lastSyncSummary: state.integrations?.gmail?.lastSyncSummary ?? null,
+    accountEmail: base.accountEmail ?? gmailState.accountEmail ?? null,
+    accountEmailLastVerifiedAt:
+      base.accountEmailLastVerifiedAt ?? gmailState.accountEmailLastVerifiedAt ?? null,
+    lastSyncAt: gmailState.lastSyncAt ?? null,
+    lastSyncSummary: gmailState.lastSyncSummary ?? null,
     syncMode: window.mode,
     nextWindowStartsAfter: window.startedAfter,
     overlapMinutes: window.overlapMinutes,

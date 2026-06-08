@@ -202,7 +202,10 @@ This is the current end-to-end feature inventory for Setu Finance.
 - Receivables is organized into tabs for `Overview`, `Invoices`, `Payments to confirm`, `Exceptions`, `Receipts`, and `Inbox sync` so finance users can move through one queue at a time
 - `Payables`, `People`, `Referrals`, and `Audit` are active product-suite surfaces while preserving existing receivables flows
 - `Contracts` centralizes searchable client and employee files without introducing a separate upload path
-- Existing Gmail sync credentials, token path, SMTP settings, and sync services are preserved
+- `Settings` organizes production configuration into top tabs for `Zelle Sync`, `Invoice Receipt`, `OTP`, and `Referrals`
+- Gmail OAuth JSON, authorization, sync interval, and enabled state can be managed from `Zelle Sync`
+- Invoice/receipt SMTP and OTP SMTP channels can be configured separately from the portal with admin password re-entry
+- Email settings tabs include delete/clear controls for removing old saved settings without changing finance records
 
 ## 13. Public Feedback Intake
 
