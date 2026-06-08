@@ -432,7 +432,23 @@ Important rules:
 - Use GitHub Issues for internal engineering follow-up, not as the primary public feedback intake.
 - Attachments should be used only when helpful and should not include unnecessary sensitive data.
 
-## 20. Settings
+## 20. Audit
+
+Use this when you need to find who did what, when it happened, or why a finance/referral/security record changed.
+
+1. Open `Audit`.
+2. Use the top worksheet-style tabs to switch between `All activity`, `Security`, `Finance`, `Referrals`, and `Exceptions`.
+3. Use the search bar to find an actor, customer, invoice, referral code, request path, status, or activity label.
+4. Review the register columns for time, area, activity, actor, and status.
+5. Use `Receivables history` or `Referral history` when the audit entry needs deeper operational follow-up.
+
+Important rules:
+
+- Audit search is read-only and does not run sync, apply payments, update referrals, or change settings.
+- Security rows do not expose passwords, API-key values, OAuth tokens, raw IP addresses, or raw user-agent strings.
+- Exception rows retain the resolving actor and linked customer/invoice context when captured.
+
+## 21. Settings
 
 Use this for admin-controlled configuration.
 
@@ -455,7 +471,7 @@ Admin notes:
 - Gmail OAuth JSON, Gmail tokens, and portal-saved SMTP values are stored as local credential files in development and must be backed by AWS Secrets Manager or SSM Parameter Store for production.
 - Production secrets should never be committed to Git.
 
-## 21. Daily Operating Checklist
+## 22. Daily Operating Checklist
 
 Use this each business day.
 
@@ -471,7 +487,7 @@ Use this each business day.
 10. Check customer records that need follow-up.
 11. Review new user feedback.
 
-## 22. Safety Checklist
+## 23. Safety Checklist
 
 Before applying money:
 

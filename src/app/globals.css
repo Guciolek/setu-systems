@@ -970,6 +970,76 @@
   padding-left: 36px;
 }
 
+.discover-shell .setu-search-control {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(560px, 100%);
+  min-height: 54px;
+  padding: 0 14px 0 18px;
+  border: 2px solid color-mix(in srgb, var(--border-1) 84%, var(--paper));
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: 0 16px 36px -32px rgba(12, 12, 18, 0.38);
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    background 0.16s ease;
+}
+
+.discover-shell .setu-search-control:focus-within {
+  border-color: color-mix(in srgb, var(--amber) 68%, var(--border-1));
+  box-shadow:
+    0 18px 42px -32px rgba(12, 12, 18, 0.5),
+    0 0 0 4px color-mix(in srgb, var(--amber-soft) 82%, transparent);
+}
+
+.discover-shell .setu-search-control svg {
+  position: static;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  color: var(--amber-deep);
+  stroke-width: 2.35;
+  transform: none;
+}
+
+.discover-shell .setu-search-control .search-input {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-1);
+  font-size: 15.5px;
+}
+
+.discover-shell .setu-search-control .search-input:focus {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.discover-shell .setu-search-control .search-input::placeholder {
+  color: var(--text-3);
+}
+
+.discover-shell .setu-search-shortcut {
+  flex: 0 0 auto;
+  border: 1px solid var(--border-2);
+  border-radius: 999px;
+  padding: 6px 13px;
+  color: var(--text-3);
+  background: color-mix(in srgb, var(--paper) 92%, var(--paper-3));
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
 .discover-shell .manual-results {
   display: grid;
   gap: 10px;

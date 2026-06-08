@@ -17,7 +17,7 @@ This test plan is written for QA, finance testers, and business reviewers. It de
 | Open `/contracts` | Contracts archive loads with contract counts and search/filter controls. |
 | Open `/referrals` | Referral Program admin workspace loads. |
 | Open `/settings` | Settings loads with `Zelle Sync`, `Invoice Receipt`, `OTP`, and `Referrals` top tabs. |
-| Open `/audit` | Audit loads. |
+| Open `/audit` | Audit loads with searchable register and top tabs. |
 | Open `/refer` | Public referral form loads without login. |
 | Open `/feedback` | Public feedback form loads without login. |
 
@@ -108,7 +108,17 @@ This test plan is written for QA, finance testers, and business reviewers. It de
 | Save sensitive email settings | Finance admin password is required again before saving. |
 | Delete old settings | Each email settings tab requires its confirmation phrase before clearing saved portal settings. |
 
-## 9. Payables
+## 9. Audit
+
+| Test | Expected Result |
+| --- | --- |
+| Open Audit tabs | `All activity`, `Security`, `Finance`, `Referrals`, and `Exceptions` appear as top worksheet-style tabs. |
+| Search all audit activity | Search filters the register by actor, activity, customer/invoice context, referral code, request path, or status. |
+| Switch Audit tabs | Each tab scopes the same searchable register to that audit source. |
+| Check security rows | Security entries show safe metadata only and do not expose passwords, API-key values, OAuth tokens, raw IP addresses, or raw user-agent strings. |
+| Check empty search | A clear no-results message appears when no audit entries match. |
+
+## 10. Payables
 
 | Test | Expected Result |
 | --- | --- |
@@ -117,7 +127,7 @@ This test plan is written for QA, finance testers, and business reviewers. It de
 | Record other paid expense | Paid expense appears in payables reporting. |
 | Record other received income/refund | Received entry appears separately from paid expenses. |
 
-## 10. AskSetu
+## 11. AskSetu
 
 | Test | Expected Result |
 | --- | --- |
@@ -129,7 +139,7 @@ This test plan is written for QA, finance testers, and business reviewers. It de
 | Ask invoice number | Invoice status, amount, and due date are returned. |
 | Ask payment reference | Payment status and amount are returned. |
 
-## 11. Verification Commands
+## 12. Verification Commands
 
 Run these before release:
 

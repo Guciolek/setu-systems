@@ -81,7 +81,7 @@ flowchart TD
 | People | Employee system of record for onboarding employees, employee status, HR comments, compensation fields, employee payment history, and referral-party visibility. |
 | Contracts | Authenticated contract archive for client, employee, NDA, offer letter, stakeholder, and HR agreement files. Rows show category, signed-with party, short summary, signed date, Quick peek, and Download. |
 | Settings | Gmail auto-sync settings, outbound email status, access, and referral-program configuration. Existing Gmail credentials and token paths are not changed by the v2 shell. |
-| Audit | New v2 hub combining activity history, resolved exception history, and structured referral events. |
+| Audit | Searchable v2 register combining activity history, auth/security events, resolved exception history, and structured referral events with top worksheet-style tabs. |
 | `/refer` | Public no-login referral submission form. |
 | `/refer/:customerId` | Personalized referral gateway for a specific referrer. The customer ID is prefilled from the URL and the email is still verified before finance can convert the submission. |
 | `/feedback` | Public no-login feedback submission form with optional attachments. |
@@ -399,6 +399,7 @@ Security/auth audit:
 - stores event type, outcome, username when available, request method/path, safe metadata, timestamp, hashed IP, and hashed user-agent
 - uses `AUTH_AUDIT_HASH_SALT` when configured, otherwise falls back to the session secret for local hashing
 - never stores passwords, API-key values, OAuth tokens, SMTP passwords, MFA codes, session cookies, raw IPs, or raw user-agent strings
+- appears in the Finance Audit register with searchable top tabs for all activity, security, finance activity, referrals, and exceptions
 
 Provider engagement status:
 

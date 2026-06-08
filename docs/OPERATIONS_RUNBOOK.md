@@ -6,7 +6,7 @@
 - Open `/referral` and confirm public referral intake is reachable without finance login.
 - Open `/discover` and confirm inventory, clients, matches, source registry, daily refresh, review queue, and Media tracker load.
 - Open `/media` and confirm a media writer can see only their own assignments and work history.
-- Check recent auth audit events in Finance Audit.
+- Check recent auth audit events in Finance Audit using the Security tab and audit search.
 - Check Discover review queue for open ingestion items.
 - Check submitted Media assignments for admin publication/return decisions.
 - Confirm Finance `Settings` has the expected `Zelle Sync`, `Invoice Receipt`, `OTP`, and `Referrals` tabs.

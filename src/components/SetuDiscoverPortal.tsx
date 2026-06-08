@@ -1357,14 +1357,17 @@ function InventoryView({
         </button>
       </div>
       <div className="toolbar">
-        <Search size={16} color="var(--text-3)" />
-        <input
-          className="search-input"
-          type="search"
-          value={query}
-          onChange={(event) => onQuery(event.target.value)}
-          placeholder="Search inventory"
-        />
+        <div className="search-field setu-search-control">
+          <Search size={16} />
+          <input
+            className="search-input"
+            type="search"
+            value={query}
+            onChange={(event) => onQuery(event.target.value)}
+            placeholder="Search inventory"
+          />
+          <span className="setu-search-shortcut">Enter</span>
+        </div>
         <select
           aria-label="Filter inventory by EB-1A category"
           className="search-input category-filter"
@@ -1462,13 +1465,17 @@ function ClientsView({
         </button>
       </div>
       <div className="toolbar">
-        <Search size={16} color="var(--text-3)" />
-        <input
-          className="search-input"
-          value={query}
-          onChange={(event) => onQuery(event.target.value)}
-          placeholder="Search clients"
-        />
+        <div className="search-field setu-search-control">
+          <Search size={16} />
+          <input
+            className="search-input"
+            type="search"
+            value={query}
+            onChange={(event) => onQuery(event.target.value)}
+            placeholder="Search clients"
+          />
+          <span className="setu-search-shortcut">Enter</span>
+        </div>
         <span className="chip">{clients.length} profiles</span>
       </div>
       <InfoNote>
@@ -1596,7 +1603,7 @@ function MatchesView({
         </span>
       </div>
       <div className="toolbar">
-        <div className="search-field client-search-field">
+        <div className="search-field client-search-field setu-search-control">
           <Search size={15} />
           <input
             className="search-input"
@@ -1605,6 +1612,7 @@ function MatchesView({
             onChange={(event) => setClientQuery(event.target.value)}
             placeholder="Search clients by name, email, field, or keyword"
           />
+          <span className="setu-search-shortcut">Enter</span>
         </div>
         <select className="search-input" value={selectedClientId} onChange={(event) => onSelectClient(event.target.value)}>
           {clientOptions.map((client) => (
@@ -1691,7 +1699,7 @@ function MatchesView({
           <span className="chip">{manualMatches.length} results</span>
         </div>
         <div className="toolbar manual-search-toolbar">
-          <div className="search-field">
+          <div className="search-field setu-search-control">
             <Search size={15} />
             <input
               className="search-input"
@@ -1700,6 +1708,7 @@ function MatchesView({
               onChange={(event) => setManualQuery(event.target.value)}
               placeholder="Search title, category, source, criteria, or keyword"
             />
+            <span className="setu-search-shortcut">Enter</span>
           </div>
         </div>
         {manualQueryText.length < 2 ? (

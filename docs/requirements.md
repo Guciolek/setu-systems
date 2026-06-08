@@ -346,7 +346,7 @@ Setu Finance is an internal finance operations portal that starts from signed cl
 - Finance must record low-cost audit events for login success, login failure, logout, provider API-key success, and provider API-key failure.
 - Audit rows must include event type, outcome, timestamp, username when available, request method/path, safe metadata, hashed IP, and hashed user-agent.
 - Audit logging must never store passwords, API-key values, OAuth tokens, SMTP passwords, MFA codes, session cookies, raw IP addresses, or raw user-agent strings.
-- Recent audit events must be visible in the Audit workspace for admin review.
+- Recent audit events must be visible in the Audit workspace for admin review, searchable by actor, activity, request path, status, referral/invoice/customer context, and source tab.
 
 ## 5. Non-Functional Requirements
 

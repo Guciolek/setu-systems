@@ -2795,7 +2795,7 @@ async function hydratePortalState(client) {
     ORDER BY resolved_at DESC, id DESC
   `);
   const activityResult = await client.query(`
-    SELECT id, label, actor_username
+    SELECT id, label, actor_username, created_at
     FROM activity_events
     ORDER BY created_at DESC, id DESC
   `);
@@ -3255,6 +3255,7 @@ async function hydratePortalState(client) {
       id: row.id,
       label: row.label,
       actorUsername: row.actor_username ?? null,
+      createdAt: formatTimestamp(row.created_at),
     })),
     nextInvoiceSequence: sequenceResult.rows[0]?.next_value ?? 1,
     integrations: {

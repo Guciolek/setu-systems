@@ -1084,6 +1084,20 @@ function formatGmailAccountLabel(gmailStatus = {}) {
   return gmailStatus?.authorized ? "Authorized mailbox not captured yet" : "No Gmail mailbox connected";
 }
 
+function isPortalSavedEmailChannel(status = {}) {
+  return status?.source === "portal" && status?.configured;
+}
+
+function getEmailChannelUserLabel(status = {}) {
+  return String(status.user || status.from || "").trim() || "Email user not captured";
+}
+
+function getEmailChannelFromLabel(status = {}) {
+  const from = String(status.from || "").trim();
+  const user = String(status.user || "").trim();
+  return from && from !== user ? from : "";
+}
+
 function formatTransactionDate(value) {
   if (!value) {
     return "Not captured";
@@ -2911,13 +2925,22 @@ function App() {
     }
   }
 
-  async function deleteGmailOAuthSettings() {
-    if (!gmailCredentialForm.adminPassword) {
+  async function deleteGmailOAuthSettings(options = {}) {
+    const promptForCredentials = Boolean(options?.promptForCredentials);
+    const adminPassword = promptForCredentials
+      ? window.prompt("Enter the finance admin password to delete these Gmail sync settings.") ?? ""
+      : gmailCredentialForm.adminPassword;
+
+    if (!adminPassword) {
       pushToast("Enter the finance admin password before clearing Gmail settings.");
       return;
     }
 
-    if (gmailCredentialForm.deleteConfirmation.trim() !== "DELETE GMAIL") {
+    const confirmationText = promptForCredentials
+      ? window.prompt("Type DELETE GMAIL to confirm clearing the saved Gmail sync settings.") ?? ""
+      : gmailCredentialForm.deleteConfirmation;
+
+    if (confirmationText.trim() !== "DELETE GMAIL") {
       pushToast("Type DELETE GMAIL to clear saved Gmail sync settings.");
       return;
     }
@@ -2927,8 +2950,8 @@ function App() {
       const data = await apiRequest("/api/admin/gmail-oauth/delete", {
         method: "POST",
         body: {
-          adminPassword: gmailCredentialForm.adminPassword,
-          confirmationText: gmailCredentialForm.deleteConfirmation,
+          adminPassword,
+          confirmationText,
         },
       });
       setState(data.state);
@@ -2993,14 +3016,23 @@ function App() {
     }
   }
 
-  async function deleteEmailChannelSettings(channelKey) {
+  async function deleteEmailChannelSettings(channelKey, options = {}) {
     const form = emailChannelForms[channelKey];
-    if (!form?.adminPassword) {
+    const promptForCredentials = Boolean(options?.promptForCredentials);
+    const adminPassword = promptForCredentials
+      ? window.prompt("Enter the finance admin password to delete these email settings.") ?? ""
+      : form?.adminPassword;
+
+    if (!adminPassword) {
       pushToast("Enter the finance admin password before clearing email settings.");
       return;
     }
 
-    if (form.deleteConfirmation.trim() !== "DELETE SETTINGS") {
+    const confirmationText = promptForCredentials
+      ? window.prompt("Type DELETE SETTINGS to confirm clearing this saved email channel.") ?? ""
+      : form?.deleteConfirmation ?? "";
+
+    if (confirmationText.trim() !== "DELETE SETTINGS") {
       pushToast("Type DELETE SETTINGS to clear saved email settings.");
       return;
     }
@@ -3010,8 +3042,8 @@ function App() {
       const data = await apiRequest(`/api/admin/email-settings/${channelKey}/delete`, {
         method: "POST",
         body: {
-          adminPassword: form.adminPassword,
-          confirmationText: form.deleteConfirmation,
+          adminPassword,
+          confirmationText,
         },
       });
       setState(data.state);
@@ -5577,15 +5609,17 @@ function OnboardingView({
 
                 <div className="field">
                   <label htmlFor={customerSearchId}>2. Existing client search</label>
-                  <div className="search-wrap modal-search">
+                  <div className="search-wrap modal-search setu-search-control">
                     <IconSearch size={18} />
                     <input
                       id={customerSearchId}
                       className="search-input"
+                      type="search"
                       value={customerQuery}
                       onChange={(event) => onCustomerQueryChange(event.target.value)}
                       placeholder="Search by phone, email, first name, or last name"
                     />
+                    <span className="setu-search-shortcut">Enter</span>
                   </div>
                   {!customerQuery.trim() && !currentCustomer ? (
                     <div className="autofill-note">
@@ -7546,11 +7580,17 @@ function PeopleHubView({
         <div className="chart-card people-directory-tools">
           <div className="field people-search-field">
             <label>Search employees</label>
-            <input
-              value={directoryQuery}
-              onChange={(event) => setDirectoryQuery(event.target.value)}
-              placeholder="Search first name, last name, employee ID, email, phone, department, title..."
-            />
+            <div className="search-wrap modal-search setu-search-control">
+              <IconSearch size={18} />
+              <input
+                className="search-input"
+                type="search"
+                value={directoryQuery}
+                onChange={(event) => setDirectoryQuery(event.target.value)}
+                placeholder="Search first name, last name, employee ID, email, phone, department, title..."
+              />
+              <span className="setu-search-shortcut">Enter</span>
+            </div>
           </div>
           <div className="field people-filter-field">
             <label>Department</label>
@@ -7728,11 +7768,17 @@ function ContractsLibraryView({ contracts = [] }) {
         <div className="chart-card contracts-filter-grid">
           <div className="field">
             <label>Search</label>
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search owner, employee ID, customer ID, NDA, offer letter, file name..."
-            />
+            <div className="search-wrap modal-search setu-search-control">
+              <IconSearch size={18} />
+              <input
+                className="search-input"
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search owner, employee ID, customer ID, NDA, offer letter, file name..."
+              />
+              <span className="setu-search-shortcut">Enter</span>
+            </div>
           </div>
           <div className="field">
             <label>Category</label>
@@ -8279,33 +8325,182 @@ function getAuthAuditOutcomeTone(outcome) {
   return "neutral";
 }
 
+function getAuditRowTime(row) {
+  const timestamp = row.timestamp ? new Date(row.timestamp).getTime() : 0;
+  return Number.isFinite(timestamp) ? timestamp : 0;
+}
+
+function createAuditSearchText(parts) {
+  return normalizeGlobalSearchText(parts.filter(Boolean).join(" "));
+}
+
+function buildAuditRows({ activity = [], authAuditEvents = [], exceptionHistory = [], referralEvents = [] }) {
+  const rows = [];
+
+  activity.forEach((item, index) => {
+    const actor = item.actorUsername ?? "system";
+    rows.push({
+      id: `activity-${item.id ?? index}`,
+      type: "activity",
+      typeLabel: "Finance activity",
+      timestamp: item.createdAt ?? null,
+      actor,
+      title: item.label ?? "Activity event",
+      detail: "Global finance activity feed",
+      status: "recorded",
+      tone: "neutral",
+      sourceIndex: index,
+      searchText: createAuditSearchText([
+        "activity",
+        "finance",
+        item.label,
+        actor,
+        item.createdAt,
+      ]),
+    });
+  });
+
+  authAuditEvents.forEach((event, index) => {
+    const actor = event.username ?? event.actorUsername ?? "system";
+    const title = formatAuthAuditEventLabel(event.eventType);
+    const path = `${event.requestMethod ?? "HTTP"} ${event.requestPath ?? "unknown path"}`;
+    const status = event.outcome ?? "unknown";
+    rows.push({
+      id: `security-${event.id ?? index}`,
+      type: "security",
+      typeLabel: "Security",
+      timestamp: event.createdAt ?? null,
+      actor,
+      title,
+      detail: `${path} · IP hash ${event.ipHashPreview ?? "not captured"} · User-agent hash ${
+        event.userAgentHashPreview ?? "not captured"
+      }`,
+      status,
+      tone: getAuthAuditOutcomeTone(status),
+      sourceIndex: index,
+      searchText: createAuditSearchText([
+        "security",
+        "auth",
+        title,
+        status,
+        actor,
+        path,
+        event.ipHashPreview,
+        event.userAgentHashPreview,
+        event.createdAt,
+      ]),
+    });
+  });
+
+  referralEvents.forEach((event, index) => {
+    const actor = event.actorUsername ?? event.actorKind ?? "system";
+    const status = event.toStatus || event.eventType || "event";
+    rows.push({
+      id: `referral-${event.id ?? index}`,
+      type: "referrals",
+      typeLabel: "Referral",
+      timestamp: event.createdAt ?? null,
+      actor,
+      title: formatTitleCase(event.eventType || "Referral event"),
+      detail: `${event.referralCode ?? event.referralId ?? "No referral code"} · ${
+        event.detail ?? "Referral lifecycle event"
+      }`,
+      status,
+      tone: "neutral",
+      sourceIndex: index,
+      searchText: createAuditSearchText([
+        "referral",
+        event.eventType,
+        event.referralCode,
+        event.referralId,
+        event.fromStatus,
+        event.toStatus,
+        actor,
+        event.detail,
+        event.createdAt,
+      ]),
+    });
+  });
+
+  exceptionHistory.forEach((item, index) => {
+    const actor = item.resolvedByUsername ?? "unknown";
+    const title = formatExceptionResolutionAction(item.resolutionAction);
+    const customer = item.resolvedCustomerName ?? "No customer linked";
+    rows.push({
+      id: `exception-${item.id ?? index}`,
+      type: "exceptions",
+      typeLabel: "Exception",
+      timestamp: item.resolvedAt ?? null,
+      actor,
+      title,
+      detail: `${item.senderName ?? "Unknown sender"} · ${customer} · ${item.invoiceCode ?? "No invoice"}`,
+      status: item.resolutionAction ?? "resolved",
+      tone: item.resolutionAction === "archive" || item.resolutionAction === "delete" ? "warn" : "success",
+      sourceIndex: index,
+      searchText: createAuditSearchText([
+        "exception",
+        title,
+        item.resolutionAction,
+        item.senderName,
+        customer,
+        item.resolvedCustomerCode,
+        item.invoiceCode,
+        actor,
+        item.resolvedAt,
+      ]),
+    });
+  });
+
+  return rows.sort((left, right) => getAuditRowTime(right) - getAuditRowTime(left) || left.sourceIndex - right.sourceIndex);
+}
+
+function filterAuditRows(rows, activeTab, query) {
+  const scopedRows = activeTab === "all" ? rows : rows.filter((row) => row.type === activeTab);
+  const tokens = normalizeGlobalSearchText(query).split(" ").filter(Boolean);
+
+  if (!tokens.length) {
+    return scopedRows;
+  }
+
+  return scopedRows.filter((row) => tokens.every((token) => row.searchText.includes(token)));
+}
+
 function AuditHubView({ activity, authAuditEvents, exceptionHistory, referralEvents, onOpenReceivables, onOpenReferrals }) {
-  const latestActivity = [...activity].slice(0, 8);
-  const latestAuthAuditEvents = [...authAuditEvents].slice(0, 10);
-  const latestReferralEvents = [...referralEvents].slice(0, 8);
-  const latestExceptions = [...exceptionHistory].slice(0, 6);
+  const [auditTab, setAuditTab] = useState("all");
+  const [auditQuery, setAuditQuery] = useState("");
+  const auditRows = buildAuditRows({ activity, authAuditEvents, exceptionHistory, referralEvents });
+  const filteredAuditRows = filterAuditRows(auditRows, auditTab, auditQuery);
+  const auditTabs = [
+    { key: "all", label: "All activity", count: auditRows.length },
+    { key: "security", label: "Security", count: authAuditEvents.length },
+    { key: "activity", label: "Finance", count: activity.length },
+    { key: "referrals", label: "Referrals", count: referralEvents.length },
+    { key: "exceptions", label: "Exceptions", count: exceptionHistory.length },
+  ];
 
   return (
     <div>
-      <div className="content">
-        <div className="ia-hero">
-          <div>
-            <div className="detail-label">Audit</div>
-            <h2>One place to explain what happened, who did it, and when.</h2>
-            <p>
-              This combines the existing human-readable activity feed with resolved exception history
-              and the new structured referral event trail.
-            </p>
+      <div className="content audit-content">
+        <section className="section">
+          <div className="section-head audit-section-head">
+            <div>
+              <div className="detail-label">Audit</div>
+              <h2>Search every finance activity trail</h2>
+              <div className="sub">
+                Activity, security auth events, referral events, and resolved exceptions are organized
+                into one searchable audit register.
+              </div>
+            </div>
+            <div className="ia-hero-actions">
+              <button className="btn btn-primary btn-sm" onClick={onOpenReceivables}>
+                Receivables history
+              </button>
+              <button className="btn btn-sm" onClick={onOpenReferrals}>
+                Referral history
+              </button>
+            </div>
           </div>
-          <div className="ia-hero-actions">
-            <button className="btn btn-primary" onClick={onOpenReceivables}>
-              Receivables history
-            </button>
-            <button className="btn" onClick={onOpenReferrals}>
-              Referral history
-            </button>
-          </div>
-        </div>
+        </section>
 
         <div className="metrics c3">
           <MetricCard accent label="Security events" value={authAuditEvents.length} delta="login + API-key checks" />
@@ -8313,88 +8508,99 @@ function AuditHubView({ activity, authAuditEvents, exceptionHistory, referralEve
           <MetricCard label="Resolved exceptions" value={exceptionHistory.length} delta="actor retained" />
         </div>
 
-        <section className="section">
-          <div className="section-head"><h2>Security auth events</h2></div>
-          <div className="section-desc">
-            Login, logout, and integration API-key checks are recorded here without passwords,
-            tokens, API-key values, or raw IP/user-agent strings.
+        <div className="finance-tabs settings-tabs audit-tabs" role="tablist" aria-label="Audit sections">
+          {auditTabs.map((tab) => (
+            <button
+              className={`finance-tab ${auditTab === tab.key ? "active" : ""}`}
+              key={tab.key}
+              onClick={() => setAuditTab(tab.key)}
+              role="tab"
+              type="button"
+              aria-selected={auditTab === tab.key}
+            >
+              {tab.label}
+              <span>{tab.count}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="chart-card audit-toolbar-card">
+          <div className="search-wrap modal-search setu-search-control audit-search-control">
+            <IconSearch size={18} />
+            <input
+              className="search-input"
+              type="search"
+              value={auditQuery}
+              onChange={(event) => setAuditQuery(event.target.value)}
+              placeholder="Search activity, actor, customer, path, referral, invoice, status..."
+            />
+            <span className="setu-search-shortcut">Enter</span>
           </div>
-          <div className="tcard">
-            {latestAuthAuditEvents.map((event) => (
-              <div className="audit-row audit-row-wide" key={event.id}>
-                <span className="mono">{formatDateTimeValue(event.createdAt)}</span>
+          <div className="audit-search-summary">
+            {filteredAuditRows.length} entries shown
+            {auditQuery.trim() ? ` for "${auditQuery.trim()}"` : ""}
+          </div>
+        </div>
+
+        <section className="section audit-register-section">
+          <div className="section-head">
+            <div>
+              <h2>Audit register</h2>
+              <div className="sub">Excel-like rows for quick scanning, filtering, and investigation.</div>
+            </div>
+          </div>
+          <div className="tcard audit-table-card">
+            <div className="trow head audit-table-grid">
+              <div>Time</div>
+              <div>Area</div>
+              <div>Activity</div>
+              <div>Actor</div>
+              <div>Status</div>
+            </div>
+            {filteredAuditRows.map((row) => (
+              <div className="trow audit-table-grid audit-table-row" key={row.id}>
+                <div className="mono">{formatDateTimeValue(row.timestamp)}</div>
                 <div>
-                  <div className="detail-inline-head audit-inline-head">
-                    <div>
-                      <div className="cust">{formatAuthAuditEventLabel(event.eventType)}</div>
-                      <div className="sub">
-                        {event.username ?? event.actorUsername ?? "system"} · {event.requestMethod ?? "HTTP"} {event.requestPath ?? "unknown path"}
-                      </div>
-                    </div>
-                    <span className={`search-status-chip tone-${getAuthAuditOutcomeTone(event.outcome)}`}>
-                      {event.outcome}
-                    </span>
-                  </div>
-                  <div className="sub">
-                    IP hash {event.ipHashPreview ?? "not captured"} · User-agent hash {event.userAgentHashPreview ?? "not captured"}
-                  </div>
+                  <span className="search-status-chip tone-neutral">{row.typeLabel}</span>
+                </div>
+                <div>
+                  <div className="cust">{row.title}</div>
+                  <div className="sub">{row.detail}</div>
+                </div>
+                <div>
+                  <div className="sub">{row.actor}</div>
+                </div>
+                <div>
+                  <span className={`search-status-chip tone-${row.tone}`}>{formatTitleCase(row.status)}</span>
                 </div>
               </div>
             ))}
-            {!latestAuthAuditEvents.length && <div className="empty">No auth audit events have been recorded yet.</div>}
+            {!filteredAuditRows.length && (
+              <div className="empty">
+                No audit entries match this search. Try an actor, customer, status, invoice, path, or referral code.
+              </div>
+            )}
           </div>
         </section>
 
-        <div className="two-col">
+        <div className="two-col audit-quick-links">
           <section className="section no-gap">
-            <div className="section-head"><h2>Referral events</h2></div>
-            <div className="tcard">
-              {latestReferralEvents.map((event) => (
-                <div className="audit-row" key={event.id}>
-                  <span className="mono">{formatDateTimeValue(event.createdAt)}</span>
-                  <div>
-                    <div className="cust">{event.eventType}</div>
-                    <div className="sub">{event.referralCode ?? event.referralId ?? "No referral code"} · {event.actorUsername ?? event.actorKind}</div>
-                  </div>
-                </div>
-              ))}
-              {!latestReferralEvents.length && <div className="empty">No referral events yet.</div>}
+            <div className="section-head"><h2>Security rules</h2></div>
+            <div className="chart-card">
+              <div className="sub">
+                Login, logout, and integration API-key checks are recorded without passwords,
+                tokens, API-key values, raw IP addresses, or raw user-agent strings.
+              </div>
             </div>
           </section>
           <section className="section no-gap">
-            <div className="section-head"><h2>Finance activity</h2></div>
-            <div className="tcard">
-              {latestActivity.map((item) => (
-                <div className="audit-row" key={item.id}>
-                  <span className="mono">{item.actorUsername ?? "system"}</span>
-                  <div>
-                    <div className="cust">{item.label}</div>
-                    <div className="sub">Activity event</div>
-                  </div>
-                </div>
-              ))}
-              {!latestActivity.length && <div className="empty">No activity yet.</div>}
+            <div className="section-head"><h2>Common jumps</h2></div>
+            <div className="chart-card audit-link-card">
+              <button className="btn btn-sm" onClick={onOpenReceivables}>Open receivables</button>
+              <button className="btn btn-sm" onClick={onOpenReferrals}>Open referrals</button>
             </div>
           </section>
         </div>
-
-        <section className="section section-gap">
-          <div className="section-head"><h2>Resolved exception history</h2></div>
-          <div className="tcard">
-            {latestExceptions.map((item) => (
-              <div className="audit-row audit-row-wide" key={item.id}>
-                <span className="mono">{formatDateTimeValue(item.resolvedAt)}</span>
-                <div>
-                  <div className="cust">{formatExceptionResolutionAction(item.resolutionAction)}</div>
-                  <div className="sub">
-                    {item.senderName} · {item.resolvedCustomerName ?? "No customer linked"} · by {item.resolvedByUsername ?? "unknown"}
-                  </div>
-                </div>
-              </div>
-            ))}
-            {!latestExceptions.length && <div className="empty">No resolved exceptions yet.</div>}
-          </div>
-        </section>
       </div>
     </div>
   );
@@ -9073,6 +9279,8 @@ function SettingsView({
   const gmailAccountLabel = formatGmailAccountLabel(gmailSyncStatus);
   const invoiceEmailStatus = emailStatus?.channels?.invoiceReceipts ?? {};
   const otpEmailStatus = emailStatus?.channels?.otp ?? {};
+  const isZelleSyncSaved = Boolean(gmailSyncStatus?.configured && gmailSyncStatus?.authorized);
+  const gmailAutoSyncSettings = gmailSyncStatus?.autoSync ?? gmailSyncStatus?.autoSyncSettings ?? {};
   const settingsTabs = [
     { key: "zelleSync", label: "Zelle Sync" },
     { key: "invoiceReceipts", label: "Invoice Receipt" },
@@ -9080,10 +9288,70 @@ function SettingsView({
     { key: "referrals", label: "Referrals" },
   ];
 
+  function renderSavedSettingsEntry({
+    eyebrow,
+    title,
+    account,
+    secondaryAccount,
+    detail,
+    savedAt,
+    savedBy,
+    meta = [],
+    deleteLabel = "Delete saved settings",
+    deleting = false,
+    onDelete,
+  }) {
+    return (
+      <div className="chart-card admin-form-card email-channel-card settings-saved-card">
+        <div className="settings-saved-entry">
+          <div className="settings-saved-marker">Saved</div>
+          <div>
+            <div className="detail-label">{eyebrow}</div>
+            <div className="settings-saved-title">{title}</div>
+            <div className="settings-saved-account">{account}</div>
+            {secondaryAccount ? <div className="sub">From address: {secondaryAccount}</div> : null}
+          </div>
+        </div>
+        <div className="sub">{detail}</div>
+        <div className="settings-saved-meta">
+          {savedAt ? <span>Saved {formatDateTimeValue(savedAt)}</span> : null}
+          {savedBy ? <span>Saved by {savedBy}</span> : null}
+          {meta.map((item) => (
+            <span key={item}>{item}</span>
+          ))}
+        </div>
+        <div className="settings-saved-actions">
+          <button className="btn btn-danger btn-sm" onClick={onDelete} disabled={deleting}>
+            {deleting ? "Deleting..." : deleteLabel}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   function renderEmailChannelCard({ channelKey, title, purpose, status }) {
     const form = emailChannelForms?.[channelKey] ?? createEmailChannelForm(status, EMAIL_CHANNEL_DEFAULTS[channelKey]);
     const missing = status?.missing ?? [];
     const isSaving = savingEmailChannelKey === channelKey;
+    const isSaved = isPortalSavedEmailChannel(status);
+
+    if (isSaved) {
+      return renderSavedSettingsEntry({
+        eyebrow: title,
+        title: `${title} is saved`,
+        account: getEmailChannelUserLabel(status),
+        secondaryAccount: getEmailChannelFromLabel(status),
+        detail: `${purpose} The setup form is hidden while this channel is saved.`,
+        savedAt: status.updatedAt,
+        savedBy: status.updatedBy,
+        meta: [
+          status.host && status.port ? `${status.host}:${status.port}` : "",
+          status.secure ? "SSL enabled" : "STARTTLS / standard SMTP",
+        ].filter(Boolean),
+        deleting: isSaving,
+        onDelete: () => onDeleteEmailChannel(channelKey, { promptForCredentials: true }),
+      });
+    }
 
     return (
       <div className="chart-card admin-form-card email-channel-card" key={channelKey}>
@@ -9239,7 +9507,28 @@ function SettingsView({
             This tab configures the Gmail inbox used by Finance Receivables to sync Zelle payment notifications.
           </div>
 
-          <div className="chart-card admin-form-card email-channel-card">
+          {isZelleSyncSaved ? (
+            renderSavedSettingsEntry({
+              eyebrow: "Receivables sync mailbox",
+              title: "Zelle Sync is saved",
+              account: gmailAccountLabel,
+              detail:
+                "This section is saved. Finance Receivables will read Zelle payment notifications from this Gmail account.",
+              savedAt: gmailSyncStatus.accountEmailLastVerifiedAt,
+              meta: [
+                gmailAutoSyncSettings.enabled !== false
+                  ? `Auto-sync every ${gmailAutoSyncSettings.intervalMinutes ?? 5} minute${
+                      Number(gmailAutoSyncSettings.intervalMinutes ?? 5) === 1 ? "" : "s"
+                    }`
+                  : "Auto-sync paused",
+                gmailSyncStatus.lastSyncAt ? `Last sync ${formatDateTimeValue(gmailSyncStatus.lastSyncAt)}` : "",
+              ].filter(Boolean),
+              deleteLabel: "Delete Gmail sync settings",
+              deleting: savingGmailCredentials,
+              onDelete: () => onDeleteGmailOAuthSettings({ promptForCredentials: true }),
+            })
+          ) : (
+            <div className="chart-card admin-form-card email-channel-card">
             <div className="admin-rule-preview admin-rule-preview-hero">
               <div className="detail-label">Receivables sync mailbox</div>
               <div className="cust">
@@ -9367,6 +9656,7 @@ function SettingsView({
               </div>
             </div>
           </div>
+          )}
           </section>
         )}
 
@@ -10123,14 +10413,16 @@ function SearchView({
               {results.length} row{results.length === 1 ? "" : "s"}
             </div>
           </div>
-          <div className="search-wrap search-register-input">
+          <div className="search-wrap search-register-input setu-search-control">
             <IconSearch size={18} />
             <input
               className="search-input"
+              type="search"
               value={query}
               onChange={(event) => onQueryChange(event.target.value)}
               placeholder="Try: 100004, 4471, sharma, or an email…"
             />
+            <span className="setu-search-shortcut">Enter</span>
           </div>
           <div className="search-status-legend">
             <span className="search-status-chip tone-success">Active</span>
@@ -10288,15 +10580,17 @@ function NewInvoiceModal({
         {form.selectedCustomerId !== "new" ? (
           <div className="field">
             <label htmlFor={customerSearchId}>Customer</label>
-            <div className="search-wrap modal-search">
+            <div className="search-wrap modal-search setu-search-control">
               <IconSearch size={18} />
               <input
                 id={customerSearchId}
                 className="search-input"
+                type="search"
                 value={customerQuery}
                 onChange={(event) => onCustomerQueryChange(event.target.value)}
                 placeholder="Search by phone, email, first name, or last name"
               />
+              <span className="setu-search-shortcut">Enter</span>
             </div>
             {!customerQuery.trim() && !selectedCustomer ? (
               <div className="autofill-note">
@@ -11581,14 +11875,16 @@ function ManualPaymentModal({
         </div>
         <div className="field">
           <label>Customer</label>
-          <div className="search-wrap modal-search">
+          <div className="search-wrap modal-search setu-search-control">
             <IconSearch size={18} />
             <input
               className="search-input"
+              type="search"
               value={customerQuery}
               onChange={(event) => onCustomerQueryChange(event.target.value)}
               placeholder="Search by customer ID, phone, email, first name, or last name"
             />
+            <span className="setu-search-shortcut">Enter</span>
           </div>
           {selectedCustomer ? (
             <div className="autofill-note">
@@ -11959,14 +12255,16 @@ function ExceptionReviewModal({
         {allowManualCustomerMatch ? (
           <div className="field">
             <label>Match to existing customer</label>
-            <div className="search-wrap modal-search">
+            <div className="search-wrap modal-search setu-search-control">
               <IconSearch size={18} />
               <input
                 className="search-input"
+                type="search"
                 value={customerQuery}
                 onChange={(event) => setCustomerQuery(event.target.value)}
                 placeholder="Search by customer ID, phone, email, first name, or last name"
               />
+              <span className="setu-search-shortcut">Enter</span>
             </div>
             <div className="autofill-note">
               Assigning a customer moves this transaction into Payments to confirm so finance can
