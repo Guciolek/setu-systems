@@ -19,6 +19,8 @@ This test plan is written for QA, finance testers, and business reviewers. It de
 | Open `/settings` | Settings loads with `Zelle Sync`, `Invoice Receipt`, `OTP`, and `Referrals` top tabs. |
 | Open `/audit` | Audit loads with searchable register and top tabs. |
 | Open `/refer` | Public referral form loads without login. |
+| Open `/customer` | Customer OTP identify screen loads without staff login. |
+| Open `/discover/clients` | Discover client profiles load with customer portal profile action available. |
 | Open `/feedback` | Public feedback form loads without login. |
 
 ## 2. Contracts Archive
@@ -58,7 +60,26 @@ This test plan is written for QA, finance testers, and business reviewers. It de
 | Upload signed contract during onboarding | Parser pre-fills services, fee, installments, and dates where possible. |
 | Save required client fields | Customer record is created with numeric customer ID. |
 | Open customer 360 | Signup, contacts, address, services, contracts, invoices, payments, exceptions, and referrals are visible. |
+| Click Customer portal profile in customer 360 | Read-only customer-entered profile data appears if the customer has submitted it; otherwise a not-started message appears. |
 | Add later service enrollment | New service history is appended with date/time. |
+
+## 4A. Customer Portal
+
+| Test | Expected Result |
+| --- | --- |
+| Identify by valid customer ID | Response is `{ status: "otp_sent_if_match" }`; the email address is not shown. |
+| Identify by invalid customer ID | Response is the same generic `{ status: "otp_sent_if_match" }`. |
+| Verify valid OTP | Customer session opens and profile tabs are visible. |
+| Verify wrong or expired OTP | Generic invalid/expired error appears and no session is created. |
+| Save Personal tab | Section saves independently and completeness updates. |
+| Save Professional, Online, Expertise tabs | Only whitelisted fields save for that section. |
+| Add/remove Education row | Row is scoped to the logged-in customer and can be removed. |
+| Upload PDF/DOC/DOCX resume | Document appears in the Documents tab and downloads through the controlled route. |
+| Delete document | Document metadata and local file reference are removed for that customer. |
+| Open My referrals | Referral lifecycle history appears with status and reward type only, never finance amounts. |
+| IDOR attempt on document/profile APIs | A customer cannot read or delete another customer's profile, education rows, documents, or referrals. |
+| Staff read from Finance Customer 360 | Staff-only profile panel loads by Finance customer ID. |
+| Staff read from Discover client view | Staff-only profile panel loads by matching client email to Finance customer email. |
 
 ## 5. Receivables
 
@@ -154,7 +175,7 @@ node --check src/lib/askSetu.js
 Route smoke:
 
 ```bash
-for path in / /dashboard /clients /receivables /payables /people /contracts /referrals /settings /audit /refer /feedback; do
+for path in / /customer /dashboard /clients /receivables /payables /people /contracts /referrals /settings /audit /refer /feedback /discover /discover/clients /media; do
   /usr/bin/curl -s -o /dev/null -w "%{http_code} %{url_effective}\n" "http://127.0.0.1:4173$path"
 done
 ```

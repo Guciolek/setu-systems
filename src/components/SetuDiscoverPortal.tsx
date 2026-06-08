@@ -22,6 +22,7 @@ import {
   ShieldCheck,
   Sparkles,
   TriangleAlert,
+  UserRound,
   Users,
   X,
 } from "lucide-react";
@@ -58,6 +59,52 @@ type AppState = {
   mediaWriters: MediaUser[];
   eventCategories: string[];
   criteriaTags: string[];
+};
+
+type StaffCustomerProfilePayload = {
+  found: boolean;
+  identity?: {
+    customer_id: string;
+    customer_code: string | null;
+    full_name: string;
+    primary_email: string | null;
+  };
+  profile?: {
+    completeness?: number;
+    preferred_name?: string | null;
+    country_of_residence?: string | null;
+    city?: string | null;
+    contact_phone?: string | null;
+    current_title?: string | null;
+    current_employer?: string | null;
+    field_of_expertise?: string | null;
+    years_experience?: number | null;
+    highest_degree?: string | null;
+    field_of_study?: string | null;
+    institution?: string | null;
+    graduation_year?: number | null;
+    linkedin_url?: string | null;
+    personal_website?: string | null;
+    scholar_url?: string | null;
+    orcid?: string | null;
+    github_url?: string | null;
+    other_url?: string | null;
+    professional_summary?: string | null;
+    areas_of_expertise?: string[];
+    achievements_summary?: string | null;
+    education?: Array<{
+      id: string;
+      degree: string | null;
+      field: string | null;
+      institution: string | null;
+      year: number | null;
+    }>;
+    documents?: Array<{
+      id: string;
+      kind: string;
+      filename: string;
+    }>;
+  } | null;
 };
 
 const navItems = [
@@ -556,6 +603,12 @@ export function SetuDiscoverPortal() {
   const [clientSearch, setClientSearch] = useState("");
   const [eventModal, setEventModal] = useState<{ event?: EventRecord } | null>(null);
   const [clientModal, setClientModal] = useState<{ client?: ClientRecord } | null>(null);
+  const [customerProfileModal, setCustomerProfileModal] = useState<{
+    client: ClientRecord;
+    payload?: StaffCustomerProfilePayload | null;
+    loading: boolean;
+    error?: string;
+  } | null>(null);
   const [sourceModal, setSourceModal] = useState<{ source?: Source } | null>(null);
   const [mediaModal, setMediaModal] = useState<{ assignment?: MediaAssignment } | null>(null);
   const [selectedClientId, setSelectedClientId] = useState("");
@@ -673,6 +726,23 @@ export function SetuDiscoverPortal() {
   const showToast = (message: string) => {
     setToast(message);
     window.setTimeout(() => setToast(""), 2600);
+  };
+
+  const openCustomerProfile = async (client: ClientRecord) => {
+    setCustomerProfileModal({ client, loading: true, payload: null });
+    try {
+      const payload = await requestJson<StaffCustomerProfilePayload>(
+        `/api/customer/admin/profile?email=${encodeURIComponent(client.email)}`,
+      );
+      setCustomerProfileModal({ client, loading: false, payload });
+    } catch (error) {
+      setCustomerProfileModal({
+        client,
+        loading: false,
+        payload: null,
+        error: error instanceof Error ? error.message : "Unable to load customer portal profile.",
+      });
+    }
   };
 
   const login = async (event: FormEvent<HTMLFormElement>) => {
@@ -809,6 +879,7 @@ export function SetuDiscoverPortal() {
               onQuery={setClientSearch}
               onNew={() => setClientModal({})}
               onEdit={(client) => setClientModal({ client })}
+              onOpenProfile={openCustomerProfile}
               onDelete={async (client) => {
                 await requestJson(`/api/clients/${client.id}`, { method: "DELETE" });
                 await refresh();
@@ -827,6 +898,7 @@ export function SetuDiscoverPortal() {
               eligibility={matchesEligibility}
               loading={matchesLoading}
               onSelectClient={setSelectedClientId}
+              onOpenProfile={openCustomerProfile}
               onCompose={(match, client) => setEmailModal({ match, client })}
             />
           ) : null}
@@ -932,6 +1004,16 @@ export function SetuDiscoverPortal() {
             await refresh();
             showToast("Client saved");
           }}
+        />
+      ) : null}
+
+      {customerProfileModal ? (
+        <CustomerPortalProfileModal
+          client={customerProfileModal.client}
+          error={customerProfileModal.error}
+          loading={customerProfileModal.loading}
+          payload={customerProfileModal.payload}
+          onClose={() => setCustomerProfileModal(null)}
         />
       ) : null}
 
@@ -1446,6 +1528,7 @@ function ClientsView({
   onQuery,
   onNew,
   onEdit,
+  onOpenProfile,
   onDelete,
 }: {
   clients: ClientRecord[];
@@ -1453,6 +1536,7 @@ function ClientsView({
   onQuery: (value: string) => void;
   onNew: () => void;
   onEdit: (client: ClientRecord) => void;
+  onOpenProfile: (client: ClientRecord) => void;
   onDelete: (client: ClientRecord) => void;
 }) {
   return (
@@ -1510,6 +1594,9 @@ function ClientsView({
                 <span className="sub">{client.keywords.slice(0, 4).join(", ")}</span>
                 <EngagementBadge client={client} showAsOf />
                 <div className="tag-cloud">
+                  <button className="btn btn-ghost" type="button" onClick={() => onOpenProfile(client)} title="Customer portal profile">
+                    <UserRound size={15} />
+                  </button>
                   <button className="btn btn-ghost" type="button" onClick={() => onEdit(client)} title="Edit">
                     <Edit3 size={15} />
                   </button>
@@ -1535,6 +1622,7 @@ function MatchesView({
   eligibility,
   loading,
   onSelectClient,
+  onOpenProfile,
   onCompose,
 }: {
   clients: ClientRecord[];
@@ -1545,6 +1633,7 @@ function MatchesView({
   eligibility: PushEligibility;
   loading: boolean;
   onSelectClient: (clientId: string) => void;
+  onOpenProfile: (client: ClientRecord) => void;
   onCompose: (match: MatchRecord, client: ClientRecord) => void;
 }) {
   const [clientQuery, setClientQuery] = useState("");
@@ -1631,6 +1720,10 @@ function MatchesView({
           <div className="banner-actions">
             <EngagementBadge client={selectedClient} showAsOf />
             <span className="chip">{selectedClient.covered_criteria.length} covered</span>
+            <button className="btn btn-ghost" type="button" onClick={() => onOpenProfile(selectedClient)}>
+              <UserRound size={15} />
+              Customer profile
+            </button>
           </div>
         </div>
       ) : null}
@@ -2712,6 +2805,155 @@ function ClientModal({
           <button className="btn" type="button" onClick={onClose}>Cancel</button>
         </div>
       </form>
+    </div>
+  );
+}
+
+function CustomerPortalProfileModal({
+  client,
+  payload,
+  loading,
+  error,
+  onClose,
+}: {
+  client: ClientRecord;
+  payload?: StaffCustomerProfilePayload | null;
+  loading: boolean;
+  error?: string;
+  onClose: () => void;
+}) {
+  return (
+    <div className="modal-back">
+      <div className="modal wide">
+        <div className="modal-head">
+          <div>
+            <div className="card-label">Customer portal profile</div>
+            <h3>{client.name}</h3>
+            <div className="sub">{client.email}</div>
+          </div>
+          <button className="x" onClick={onClose} type="button">
+            <X size={18} />
+          </button>
+        </div>
+        <div className="modal-body">
+          <DiscoverCustomerStaffProfilePanel error={error} loading={loading} payload={payload} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DiscoverCustomerStaffProfilePanel({
+  payload,
+  loading,
+  error,
+}: {
+  payload?: StaffCustomerProfilePayload | null;
+  loading: boolean;
+  error?: string;
+}) {
+  if (loading) {
+    return <div className="customer-staff-profile-card"><div className="empty">Loading customer portal profile...</div></div>;
+  }
+
+  if (error) {
+    return <div className="customer-staff-profile-card"><div className="empty">{error}</div></div>;
+  }
+
+  if (!payload) {
+    return <div className="customer-staff-profile-card"><div className="empty">No profile response received.</div></div>;
+  }
+
+  if (!payload.found) {
+    return (
+      <div className="customer-staff-profile-card">
+        <div className="empty">
+          This Discover client does not match a Finance customer by email yet.
+        </div>
+      </div>
+    );
+  }
+
+  if (!payload.profile) {
+    return (
+      <div className="customer-staff-profile-card">
+        <div className="customer-staff-profile-head">
+          <div>
+            <div className="detail-label">Self-entered profile</div>
+            <h3>{payload.identity?.full_name}</h3>
+            <div className="sub">Customer has not submitted portal profile details yet.</div>
+          </div>
+          <span className="pill">Not started</span>
+        </div>
+      </div>
+    );
+  }
+
+  const profile = payload.profile;
+  const expertise = profile.areas_of_expertise?.join(", ") || "";
+
+  return (
+    <div className="customer-staff-profile-card">
+      <div className="customer-staff-profile-head">
+        <div>
+          <div className="detail-label">Self-entered profile</div>
+          <h3>{payload.identity?.full_name}</h3>
+          <div className="sub">
+            {payload.identity?.customer_code || payload.identity?.customer_id} · {payload.identity?.primary_email}
+          </div>
+        </div>
+        <span className="pill success">{profile.completeness ?? 0}% complete</span>
+      </div>
+      <div className="customer-staff-profile-grid">
+        <DiscoverStaffValue label="Preferred name" value={profile.preferred_name} />
+        <DiscoverStaffValue label="Country / city" value={[profile.country_of_residence, profile.city].filter(Boolean).join(" · ")} />
+        <DiscoverStaffValue label="Current role" value={[profile.current_title, profile.current_employer].filter(Boolean).join(" · ")} />
+        <DiscoverStaffValue label="Field" value={profile.field_of_expertise} />
+        <DiscoverStaffValue label="Experience" value={profile.years_experience ? `${profile.years_experience} years` : ""} />
+        <DiscoverStaffValue label="Education" value={[profile.highest_degree, profile.field_of_study, profile.institution, profile.graduation_year].filter(Boolean).join(" · ")} />
+        <DiscoverStaffValue label="LinkedIn" value={profile.linkedin_url} />
+        <DiscoverStaffValue label="Other links" value={[profile.personal_website, profile.scholar_url, profile.orcid, profile.github_url, profile.other_url].filter(Boolean).join("\n")} />
+        <DiscoverStaffValue className="wide" label="Professional summary" value={profile.professional_summary} />
+        <DiscoverStaffValue className="wide" label="Areas of expertise" value={expertise} />
+        <DiscoverStaffValue className="wide" label="Achievements summary" value={profile.achievements_summary} />
+      </div>
+      {profile.education?.length ? (
+        <div className="customer-staff-education">
+          {profile.education.map((row) => (
+            <div className="customer-staff-list-row" key={row.id}>
+              <strong>{[row.degree, row.field].filter(Boolean).join(" in ") || "Education row"}</strong>
+              <span className="sub">{[row.institution, row.year].filter(Boolean).join(" · ")}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {profile.documents?.length ? (
+        <div className="customer-staff-docs">
+          {profile.documents.map((document) => (
+            <div className="customer-staff-list-row" key={document.id}>
+              <strong>{document.filename}</strong>
+              <span className="sub">{document.kind.replaceAll("_", " ")} · metadata only</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function DiscoverStaffValue({
+  label,
+  value,
+  className = "",
+}: {
+  label: string;
+  value?: string | number | null;
+  className?: string;
+}) {
+  return (
+    <div className={`customer-staff-value ${className}`}>
+      <span>{label}</span>
+      <strong>{value || "Not captured"}</strong>
     </div>
   );
 }

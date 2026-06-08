@@ -126,7 +126,42 @@ Use this to see the full customer history.
 8. Review open exceptions linked to the customer.
 9. Review resolved exception history.
 10. Review referral relationships and reward status.
-11. Use browser back/forward to move between customer pages and portal sections.
+11. Click `Customer portal profile` to view profile details the customer entered in `/customer`, including professional context, education, online links, expertise, and document metadata.
+12. Use browser back/forward to move between customer pages and portal sections.
+
+Important rules:
+
+- The customer portal profile panel is read-only for staff.
+- Finance amounts, balances, payments, and invoice details are not exposed in the customer portal.
+
+## 6A. Customer Portal
+
+Use this when a customer needs to maintain their own profile and referral history.
+
+1. Open `/customer`.
+2. Choose `Customer ID` or `Email`.
+3. Enter the Finance customer ID or the email already on file.
+4. Click `Send me a code`.
+5. Enter the 6-digit OTP sent to the email on file.
+6. Complete each profile tab:
+   - Personal
+   - Professional
+   - Education
+   - Online presence
+   - Documents
+   - Expertise
+   - My referrals
+7. Save each tab independently.
+8. Upload only PDF, DOC, or DOCX resume/CV files.
+9. Use `My referrals` to review referral lifecycle status and reward type.
+10. Click the Setu logo to return to the customer portal landing for that session.
+
+Important rules:
+
+- The email address is never shown on the verify screen.
+- The identify response is the same for valid and invalid identifiers to prevent account enumeration.
+- Customer portal referral history does not show finance amounts.
+- Staff can view customer-entered profile data from Finance Customer 360 and Discover Client Profiles, but staff cannot edit it from those views.
 
 ## 7. Create And Send Invoice
 

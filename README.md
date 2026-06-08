@@ -9,6 +9,7 @@ Setu Systems is the unified production codebase for the Setu portal family. It c
 | setu systems | `/` | Main product-family landing and portal selection. |
 | setu finance | `/finance` | Finance operations, contract intake, customer records, invoices, receipts, payables, people, contracts, audit, and AskSetu. |
 | setu referral | `/referral` | Public referral intake, referrer lookup, referral review, reward qualification, and finance approval. |
+| setu customer | `/customer` | Customer OTP login, self-managed profile tabs, resume/CV documents, and referral history. |
 | setu discover | `/discover` | Opportunity inventory, source refresh, client matching, review queue, outreach logging, and media administration. |
 | setu media | `/media` | Media writer workspace for article assignments, work logs, submissions, and delivery history. |
 
@@ -21,6 +22,7 @@ Legacy referral routes such as `/refer`, `/refer/:code`, `/r/:code`, and `/refer
 - Finance API routes preserved through the Express app from `server/index.js`.
 - Discover API routes mounted under `/api/discover/*` and internally handled by Next route handlers.
 - Media writer API routes mounted under `/api/media/*` and handled by Next before Finance API routing.
+- Customer portal API routes mounted under `/api/customer/*` and handled by Next before Finance API routing.
 - PostgreSQL as the shared system of record. Finance and Discover schemas live side-by-side in one database for local and cost-efficient AWS deployment.
 - Local generated files use `server/storage`; production document storage is designed for private S3.
 
@@ -87,6 +89,11 @@ Media uses:
 
 - `writer1@media.local` / `media123`
 - `writer2@media.local` / `media123`
+
+Customer uses passwordless OTP:
+
+- Identify with a Finance customer ID such as `100002` or the on-file customer email.
+- OTP is sent to the email on file. If SMTP is not configured locally, the dev server logs the code for verification.
 
 Change local credentials before any shared environment is exposed.
 

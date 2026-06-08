@@ -4,6 +4,7 @@
 
 - Open `/finance` and confirm the finance dashboard loads after login.
 - Open `/referral` and confirm public referral intake is reachable without finance login.
+- Open `/customer` and confirm the customer OTP identify screen loads.
 - Open `/discover` and confirm inventory, clients, matches, source registry, daily refresh, review queue, and Media tracker load.
 - Open `/media` and confirm a media writer can see only their own assignments and work history.
 - Check recent auth audit events in Finance Audit using the Security tab and audit search.
@@ -18,9 +19,11 @@
 /usr/bin/curl -I http://127.0.0.1:4173/
 /usr/bin/curl -I http://127.0.0.1:4173/finance
 /usr/bin/curl -I http://127.0.0.1:4173/referral
+/usr/bin/curl -I http://127.0.0.1:4173/customer
 /usr/bin/curl -I http://127.0.0.1:4173/discover
 /usr/bin/curl -I http://127.0.0.1:4173/media
 /usr/bin/curl -s http://127.0.0.1:4173/api/auth/status
+/usr/bin/curl -s http://127.0.0.1:4173/api/customer/auth/session
 /usr/bin/curl -s http://127.0.0.1:4173/api/discover/auth/session
 /usr/bin/curl -s http://127.0.0.1:4173/api/media/auth/session
 ```
@@ -102,6 +105,17 @@ Operator rules:
 - Do not commit OAuth JSON, Gmail tokens, SMTP passwords, or generated app passwords to Git.
 - For AWS production, store these secrets in AWS Secrets Manager or SSM Parameter Store and mount them into the runtime with least-privilege access.
 
+## Customer Portal
+
+Customer login uses email OTP:
+
+- Customers identify by Finance customer ID or on-file email.
+- The identify response is intentionally generic for both matches and misses.
+- OTP is always sent to the email on file for the resolved Finance customer.
+- If local SMTP is not configured or rejects the message, the dev server logs the OTP for local verification only.
+- Customer profile documents are stored under `CUSTOMER_DOCUMENT_STORAGE_DIR` or `server/storage/customer-documents` locally; production should use private S3 behind the same controlled download route.
+- Finance Customer 360 and Discover Client Profiles expose a staff-only `Customer portal profile` button that reads profile/document metadata through `/api/customer/admin/profile`.
+
 ## Incident Response
 
 | Symptom | First checks |
@@ -112,6 +126,9 @@ Operator rules:
 | Media login fails | Confirm `npm run db:discover:setup` ran and `media_users` are seeded. |
 | Discover APIs return Finance payloads | Confirm requests use `/api/discover/*`, not `/api/*`. |
 | Media APIs return Finance auth errors | Confirm `server/unified.js` routes `/api/media/*` to Next before the Finance Express API. |
+| Customer APIs return Finance auth errors | Confirm `server/unified.js` routes `/api/customer/*` to Next before the Finance Express API. |
+| Customer OTP identify never verifies | Confirm OTP SMTP settings or check local dev logs for simulated OTP delivery. |
+| Customer staff profile is missing | Confirm the Finance customer email matches the Discover client email or query by Finance customer ID from Customer 360. |
 | Writer sees no assignment | Confirm the assignment is still assigned to that writer and was not reassigned. |
 | Ingestion fails | Confirm `PHASE2_RUN_TOKEN`, outbound network, source registry, and optional `OPENAI_API_KEY`. |
 | Gmail/Zelle sync fails | Confirm `Settings` > `Zelle Sync` is authorized for the expected Workspace mailbox and the OAuth callback URI matches Google Cloud. |

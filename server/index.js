@@ -45,6 +45,7 @@ import {
   readAuthenticatedSession,
   setAuthCookie,
 } from "./services/auth.js";
+import { query as financeDbQuery } from "./db/pool.js";
 import { parseContractUpload } from "./services/contractParser.js";
 import {
   getGmailAutoSyncStatus,
@@ -150,6 +151,87 @@ function setContractFileResponseHeaders(response, file, disposition = "attachmen
     `${disposition}; filename="${file.fileName.replace(/"/g, "")}"`,
   );
   response.setHeader("Cache-Control", "private, no-store");
+}
+
+function getProviderToken() {
+  return (
+    process.env.CUSTOMER_IDENTITY_PROVIDER_TOKEN?.trim() ||
+    process.env.INTEGRATION_API_KEY?.trim() ||
+    ""
+  );
+}
+
+function requireProviderToken(request) {
+  const configuredToken = getProviderToken();
+  const suppliedToken = String(request.headers["x-setu-provider-token"] || "").trim();
+  return Boolean(configuredToken && suppliedToken && suppliedToken === configuredToken);
+}
+
+function normalizeIdentityEmail(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+async function resolveCustomerIdentity(method, value) {
+  const normalizedMethod = String(method || "").trim();
+  const rawValue = String(value || "").trim();
+  if (!rawValue || !["customer_id", "email"].includes(normalizedMethod)) {
+    return null;
+  }
+
+  if (normalizedMethod === "email") {
+    const result = await financeDbQuery(
+      `WITH matched_customers AS (
+         SELECT DISTINCT c.id
+         FROM customers c
+         JOIN customer_emails ce ON ce.customer_id = c.id
+         WHERE ce.normalized_email = $1 OR lower(ce.email) = $1
+       ),
+       primary_email AS (
+         SELECT DISTINCT ON (ce.customer_id)
+           ce.customer_id,
+           ce.email
+         FROM customer_emails ce
+         JOIN matched_customers mc ON mc.id = ce.customer_id
+         ORDER BY ce.customer_id, ce.is_primary DESC, ce.created_at ASC, ce.id ASC
+       )
+       SELECT
+         c.id AS customer_id,
+         c.customer_code,
+         c.full_name,
+         pe.email AS email_on_file
+       FROM matched_customers mc
+       JOIN customers c ON c.id = mc.id
+       JOIN primary_email pe ON pe.customer_id = c.id`,
+      [normalizeIdentityEmail(rawValue)],
+    );
+    return result.rows.length === 1 ? result.rows[0] : null;
+  }
+
+  const result = await financeDbQuery(
+    `WITH matched_customer AS (
+       SELECT c.id, c.customer_code, c.full_name
+       FROM customers c
+       WHERE lower(c.id) = lower($1) OR lower(COALESCE(c.customer_code, '')) = lower($1)
+       LIMIT 2
+     ),
+     primary_email AS (
+       SELECT DISTINCT ON (ce.customer_id)
+         ce.customer_id,
+         ce.email
+       FROM customer_emails ce
+       JOIN matched_customer mc ON mc.id = ce.customer_id
+       ORDER BY ce.customer_id, ce.is_primary DESC, ce.created_at ASC, ce.id ASC
+     )
+     SELECT
+       mc.id AS customer_id,
+       mc.customer_code,
+       mc.full_name,
+       pe.email AS email_on_file
+     FROM matched_customer mc
+     JOIN primary_email pe ON pe.customer_id = mc.id`,
+    [rawValue],
+  );
+  return result.rows.length === 1 ? result.rows[0] : null;
 }
 
 app.get("/api/auth/status", (request, response) => {
@@ -284,6 +366,30 @@ app.get("/api/gmail/oauth/callback", async (request, response) => {
 });
 
 app.use("/api/integration", integrationRouter);
+
+app.get("/api/finance/customer-identity", async (request, response, next) => {
+  try {
+    if (!requireProviderToken(request)) {
+      throw createHttpError(401, "Provider token required.");
+    }
+
+    const identity = await resolveCustomerIdentity(request.query.method, request.query.value);
+    if (!identity) {
+      response.json({ found: false });
+      return;
+    }
+
+    response.json({
+      found: true,
+      customer_id: identity.customer_id,
+      customer_code: identity.customer_code,
+      full_name: identity.full_name,
+      email_on_file: identity.email_on_file,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
 
 app.use("/api", (request, _response, next) => {
   if (request.path.startsWith("/auth") || request.path.startsWith("/public")) {

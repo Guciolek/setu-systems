@@ -143,7 +143,7 @@ const SETU_PORTALS = [
   {
     id: "discover",
     setuLabel: "setu",
-    label: "setu discovery",
+    label: "setu discover",
     accent: "#C68A3E",
     tint: "#F3E7D8",
     href: "/discover",
@@ -156,7 +156,8 @@ const SETU_PORTALS = [
     label: "setu customer",
     accent: "#6E89A6",
     tint: "#E6ECF2",
-    status: "Coming soon",
+    href: "/customer",
+    status: "Live",
     icon: IconUsers,
   },
   {
@@ -11089,6 +11090,124 @@ function roundDisplayCurrency(value) {
   return Math.round(Number(value || 0) * 100) / 100;
 }
 
+function CustomerStaffProfilePanel({ payload, loading, error, title = "Customer portal profile" }) {
+  if (loading) {
+    return (
+      <div className="customer-staff-profile-card">
+        <div className="empty">Loading customer portal profile...</div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="customer-staff-profile-card">
+        <div className="note danger">{error}</div>
+      </div>
+    );
+  }
+
+  if (!payload) {
+    return (
+      <div className="customer-staff-profile-card">
+        <div className="empty">Open this panel to load the customer-entered profile.</div>
+      </div>
+    );
+  }
+
+  if (!payload.found) {
+    return (
+      <div className="customer-staff-profile-card">
+        <div className="empty">
+          No Finance customer matched this record, so no customer portal profile is available.
+        </div>
+      </div>
+    );
+  }
+
+  if (!payload.profile) {
+    return (
+      <div className="customer-staff-profile-card">
+        <div className="customer-staff-profile-head">
+          <div>
+            <div className="detail-label">Self-entered profile</div>
+            <h3>{title}</h3>
+            <div className="sub">
+              {payload.identity?.full_name} has not submitted customer portal profile details yet.
+            </div>
+          </div>
+          <span className="search-status-chip tone-neutral">Not started</span>
+        </div>
+      </div>
+    );
+  }
+
+  const profile = payload.profile;
+  const education = profile.education ?? [];
+  const documents = profile.documents ?? [];
+  const expertise = Array.isArray(profile.areas_of_expertise)
+    ? profile.areas_of_expertise.join(", ")
+    : profile.areas_of_expertise;
+
+  return (
+    <div className="customer-staff-profile-card">
+      <div className="customer-staff-profile-head">
+        <div>
+          <div className="detail-label">Self-entered profile</div>
+          <h3>{title}</h3>
+          <div className="sub">
+            {payload.identity?.full_name} · {payload.identity?.customer_code || payload.identity?.customer_id}
+          </div>
+        </div>
+        <span className="search-status-chip tone-success">{profile.completeness ?? 0}% complete</span>
+      </div>
+      <div className="customer-staff-profile-grid">
+        <CustomerStaffValue label="Preferred name" value={profile.preferred_name} />
+        <CustomerStaffValue label="Country / city" value={[profile.country_of_residence, profile.city].filter(Boolean).join(" · ")} />
+        <CustomerStaffValue label="Contact phone" value={profile.contact_phone} />
+        <CustomerStaffValue label="Current role" value={[profile.current_title, profile.current_employer].filter(Boolean).join(" · ")} />
+        <CustomerStaffValue label="Expertise field" value={profile.field_of_expertise} />
+        <CustomerStaffValue label="Experience" value={profile.years_experience ? `${profile.years_experience} years` : ""} />
+        <CustomerStaffValue label="Education" value={[profile.highest_degree, profile.field_of_study, profile.institution, profile.graduation_year].filter(Boolean).join(" · ")} />
+        <CustomerStaffValue label="LinkedIn" value={profile.linkedin_url} />
+        <CustomerStaffValue label="Other links" value={[profile.personal_website, profile.scholar_url, profile.orcid, profile.github_url, profile.other_url].filter(Boolean).join("\n")} />
+        <CustomerStaffValue className="wide" label="Professional summary" value={profile.professional_summary} />
+        <CustomerStaffValue className="wide" label="Areas of expertise" value={expertise} />
+        <CustomerStaffValue className="wide" label="Achievements summary" value={profile.achievements_summary} />
+      </div>
+      <div className="customer-staff-education">
+        {education.length ? (
+          education.map((row) => (
+            <div className="customer-staff-list-row" key={row.id}>
+              <strong>{[row.degree, row.field].filter(Boolean).join(" in ") || "Education row"}</strong>
+              <span className="sub">{[row.institution, row.year].filter(Boolean).join(" · ")}</span>
+            </div>
+          ))
+        ) : null}
+      </div>
+      <div className="customer-staff-docs">
+        {documents.length ? (
+          documents.map((document) => (
+            <div className="customer-staff-list-row" key={document.id}>
+              <strong>{document.filename}</strong>
+              <span className="sub">{formatTitleCase(document.kind)} · metadata only</span>
+            </div>
+          ))
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function CustomerStaffValue({ label, value, className = "" }) {
+  return (
+    <div className={`customer-staff-value ${className}`}>
+      <span>{label}</span>
+      <strong>{value || "Not captured"}</strong>
+    </div>
+  );
+}
+
 function Customer360Page({
   customer,
   customers,
@@ -11101,6 +11220,54 @@ function Customer360Page({
   rewards,
   onBack,
 }) {
+  const [showPortalProfile, setShowPortalProfile] = useState(false);
+  const [portalProfileLoading, setPortalProfileLoading] = useState(false);
+  const [portalProfileError, setPortalProfileError] = useState("");
+  const [portalProfilePayload, setPortalProfilePayload] = useState(null);
+
+  useEffect(() => {
+    if (!customer) {
+      return;
+    }
+    setShowPortalProfile(false);
+    setPortalProfilePayload(null);
+    setPortalProfileError("");
+  }, [customer]);
+
+  async function loadPortalProfile() {
+    if (!customer) {
+      return;
+    }
+    setPortalProfileLoading(true);
+    setPortalProfileError("");
+    try {
+      const response = await fetch(
+        `/api/customer/admin/profile?customerId=${encodeURIComponent(customer.id)}`,
+        { credentials: "same-origin" },
+      );
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.error || "Unable to load customer portal profile.");
+      }
+      setPortalProfilePayload(payload);
+    } catch (error) {
+      setPortalProfileError(error instanceof Error ? error.message : "Unable to load customer portal profile.");
+    } finally {
+      setPortalProfileLoading(false);
+    }
+  }
+
+  function togglePortalProfile() {
+    if (!customer) {
+      return;
+    }
+    const nextVisible = !showPortalProfile;
+    setShowPortalProfile(nextVisible);
+    if (nextVisible && !portalProfilePayload && !portalProfileLoading) {
+      loadPortalProfile();
+    }
+  }
+
   if (!customer) {
     return null;
   }
@@ -11186,6 +11353,9 @@ function Customer360Page({
           </div>
         </div>
         <div className="topbar-right">
+          <button className="btn btn-sm" onClick={togglePortalProfile}>
+            {showPortalProfile ? "Hide customer portal profile" : "Customer portal profile"}
+          </button>
           <button className="btn btn-sm" onClick={onBack}>
             Back to customer search
           </button>
@@ -11207,6 +11377,15 @@ function Customer360Page({
             <span className="search-status-chip tone-ink">{formatPaymentMethod(customer.profile?.preferredPaymentMethod)}</span>
           </div>
         </div>
+
+        {showPortalProfile ? (
+          <CustomerStaffProfilePanel
+            error={portalProfileError}
+            loading={portalProfileLoading}
+            payload={portalProfilePayload}
+            title="Customer portal profile"
+          />
+        ) : null}
 
         <div className="detail-grid">
           <div className="detail-card">

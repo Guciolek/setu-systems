@@ -35,6 +35,33 @@ This is the current end-to-end feature inventory for Setu Finance.
   - referral relationships and rewards
   - current billing context
 - Full-page routed 360 view instead of a popout, so browser back and forward work cleanly
+- Secondary `Customer portal profile` panel in Customer 360 for read-only customer-entered profile information
+- Staff-only comprehensive profile view includes personal/professional context, education, online links, expertise, and document metadata without customer-session edit access
+
+## 2A. Customer Portal
+
+- Live `/customer` portal with Setu wordmark and `setu customer` portal label
+- Passwordless customer login by Finance customer ID or on-file email
+- Enumeration-safe identify response for valid and invalid identifiers
+- OTP delivery to the email already stored on the Finance customer record
+- Server-side customer sessions with CSRF protection on mutations
+- Customer-owned profile tabs:
+  - Personal
+  - Professional
+  - Education
+  - Online presence
+  - Documents
+  - Expertise
+  - My referrals
+- Independent save per profile section
+- Profile completeness indicator
+- Additional education rows with add/remove controls
+- Resume/CV upload for PDF, DOC, and DOCX files up to the configured size cap
+- Private local document storage with controlled customer-session download route
+- Customer document delete action scoped to the logged-in customer
+- Read-only referral lifecycle history with referral code, referred/referrer name, date, status, and reward type
+- No finance amounts, invoices, balances, payment memos, or payment ledgers in customer portal views
+- Finance Customer 360 and Discover/Profile Build client views can open a read-only staff profile panel
 
 ## 3. Invoicing
 

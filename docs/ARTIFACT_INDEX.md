@@ -8,7 +8,9 @@
 - `docs/OPERATIONS_RUNBOOK.md`: smoke tests, recurring checks, and incident response.
 - `docs/PORTAL_FUNCTIONAL_MAP.md`: active and planned portal functions.
 - `docs/DATA_AND_SECURITY.md`: data boundaries, security posture, and production hardening.
+- `docs/CUSTOMER_PORTAL.md`: Customer portal workflow, APIs, data model, staff read views, and QA checklist.
 - `docs/MEDIA_PORTAL.md`: Media portal workflow, APIs, data model, and QA checklist.
+- `src/components/SetuCustomerPortal.tsx` and `src/lib/customerPortalRepository.ts`: Customer portal UX, OTP/session/profile/document/referral repository, and customer API surface.
 
 ## Finance Inherited Artifacts
 
@@ -45,4 +47,5 @@
 - Discover source registry: `data/source-registry.json`
 - Discover schema: `db/schema.sql`
 - Media repository and auth: `src/lib/mediaRepository.ts`, `src/lib/mediaAuth.ts`
+- Customer portal repository and auth: `src/lib/customerPortalRepository.ts`, `src/lib/customerAuth.ts`
 - Finance migrations: `server/db/migrations/`

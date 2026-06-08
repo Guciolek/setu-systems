@@ -56,6 +56,20 @@ Core functions:
 - Media tracker for client-to-writer article assignments.
 - Publisher/live-link capture and client media panel.
 
+## setu customer
+
+Route: `/customer`
+
+Core functions:
+
+- Customer identification by Finance customer ID or on-file email.
+- Email one-time-password login using a customer-specific session.
+- Self-managed profile tabs for personal, professional, education, online presence, documents, expertise, and referral history.
+- Resume/CV upload with private storage and controlled download through customer-session routes.
+- Read-only referral lifecycle history for the logged-in customer with no finance amounts.
+- Staff read-only comprehensive profile view from Finance Customer 360 and Discover/Profile Build client views.
+- Strict tenant isolation: customer reads and writes derive the customer ID from the server-side customer session.
+
 ## setu media
 
 Route: `/media`
@@ -72,8 +86,4 @@ Core functions:
 
 ## Planned Portals
 
-Reserved system identities:
-
-- setu customer
-
-This is represented in documentation and portal planning, but is not exposed as a production workflow yet.
+Reserved system identities will be added here when future Setu portals are designed.

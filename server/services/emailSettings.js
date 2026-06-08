@@ -2,7 +2,12 @@ import fs from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-const defaultSettingsPath = path.join(process.cwd(), "server", "credentials", "email-settings.json");
+const defaultSettingsPath = path.join(
+  /* turbopackIgnore: true */ process.cwd(),
+  "server",
+  "credentials",
+  "email-settings.json",
+);
 
 const CHANNELS = {
   invoiceReceipts: {

@@ -44,6 +44,8 @@ export const credibilityLabels: Record<number, string> = {
 
 export const sessionCookieName = "discover_session";
 export const mediaSessionCookieName = "media_session";
+export const customerSessionCookieName = "customer_session";
+export const customerPreAuthCookieName = "customer_pre_auth";
 
 export const MEDIA_CRITERIA_TAGS = [
   "published_material",

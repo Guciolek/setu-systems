@@ -13,6 +13,7 @@ This document is the consolidated current-state handoff for the Setu Finance por
 | AWS dev recovery | `https://18.218.196.158.sslip.io/` | Recovery/backup dev endpoint. |
 | Public referral form | `/refer` | No-login Referral Engine intake for customers, employees, and manually reviewed referrers. |
 | Public referral gateway | `/refer/:code`, `/referral-gateway/:code`, `/r/:code` | No-login referral gateway. Employee IDs can prefill the employee path; finance review is still required before reward routing. |
+| Customer portal | `/customer` | Customer OTP access for self-managed profile tabs, resume/CV documents, and referral history. |
 | Public feedback form | `/feedback` | No-login feedback intake with optional attachments. |
 | Provider engagement status API | `/api/integration/engagement-status` | Machine-to-machine read-only engagement status for downstream apps, protected by `X-Api-Key`. |
 
@@ -72,7 +73,7 @@ flowchart TD
 
 | Area | Current purpose |
 | --- | --- |
-| `/` | Public Setu portal landing with the bridge wordmark, one-bar portal switcher, and five portal cards. Finance and Referral are live links; Discover, Customer, and Media are marked as coming soon. |
+| `/` | Public Setu portal landing with the bridge wordmark and live portal cards for Finance, Discover, Customer, Media, and Referral. |
 | Executive | Default summary landing page using the existing Dashboard route and read model. Legacy `/dashboard` still works. |
 | Clients | Merged v2 section for contract-first onboarding, customer register, and customer 360 entry points. Existing `/onboarding`, `/customers`, and `/customers/:id` routes still work. |
 | Receivables | Merged v2 section for the existing billing console. It now uses tabs for `Overview`, `Invoices`, `Payments to confirm`, `Exceptions`, `Receipts`, and `Inbox sync`, while preserving invoice sending, Zelle sync, payment review, exception resolution, manual payments, completed transactions, and receipt actions. Existing `/billing` still works. |
@@ -85,6 +86,7 @@ flowchart TD
 | `/refer` | Public no-login referral submission form. |
 | `/refer/:customerId` | Personalized referral gateway for a specific referrer. The customer ID is prefilled from the URL and the email is still verified before finance can convert the submission. |
 | `/feedback` | Public no-login feedback submission form with optional attachments. |
+| `/customer` | Customer OTP portal for profile tabs, documents, expertise, and read-only referral lifecycle history. |
 
 Global navigation search:
 
@@ -100,9 +102,9 @@ Setu portal-family naming:
 | Portal | Tagline | Status |
 | --- | --- | --- |
 | Finance | Finance operations | Live |
-| Discover | Discovery operations | Coming soon |
-| Customer | Customer portal | Coming soon |
-| Media | Media portal | Coming soon |
+| Discover | Discover operations | Live |
+| Customer | Customer portal | Live |
+| Media | Media portal | Live |
 | Referral | Referral operations | Live |
 
 ## 6. Client Onboarding
@@ -143,6 +145,9 @@ The customer 360 page shows:
 - open and resolved exceptions
 - referrals made and referral source
 - rewards and invoice-discount history
+- read-only customer-entered profile panel from `/customer`, opened through `Customer portal profile`
+
+Customer-entered profile data is also visible from Discover/Profile Build client views when the Discover client email matches a Finance customer email. Staff views are read-only and do not expose customer portal edit rights.
 
 ## 8. Invoicing
 

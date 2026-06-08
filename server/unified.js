@@ -35,7 +35,7 @@ async function startSetuSystemsServer() {
   });
 
   app.use((request, response, nextMiddleware) => {
-    if (!request.url.startsWith("/api/media")) {
+    if (!request.url.startsWith("/api/media") && !request.url.startsWith("/api/customer")) {
       nextMiddleware();
       return;
     }
